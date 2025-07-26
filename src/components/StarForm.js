@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   Dialog,
   DialogTitle,
@@ -16,44 +16,53 @@ import {
   CircularProgress,
   useTheme,
   useMediaQuery,
-  IconButton
-} from '@mui/material';
-import { Close as CloseIcon } from '@mui/icons-material';
-import api from '../utils/api';
+  styled,
+} from "@mui/material";
+import api from "../utils/api";
+
+// Styles personnalisés
+const StyledDialogTitle = styled(DialogTitle)(({ theme }) => ({
+  backgroundColor: theme.palette.primary.main,
+  color: theme.palette.primary.contrastText,
+  padding: theme.spacing(2, 3),
+  "& .MuiTypography-root": {
+    fontWeight: 600,
+  },
+}));
 
 const StarForm = ({ open, handleClose, handleSubmit, star }) => {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const fullScreen = useMediaQuery(theme.breakpoints.down("md"));
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
-    utilisateurId: '',
-    raison: '',
-    total: '',
-    dateAttribution: '',
+    utilisateurId: "",
+    raison: "",
+    total: "",
+    dateAttribution: "",
   });
   const [errors, setErrors] = useState({});
   const [users, setUsers] = useState([]);
-  
+
   // Format date to YYYY-MM-DD for the date input
   const formatDate = (dateString) => {
-    if (!dateString) return '';
+    if (!dateString) return "";
     const date = new Date(dateString);
-    return date.toISOString().split('T')[0];
+    return date.toISOString().split("T")[0];
   };
 
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const usersRes = await api.get('/utilisateurs');
+        const usersRes = await api.get("/utilisateurs");
         setUsers(usersRes.data);
       } catch (error) {
-        console.error('Erreur lors du chargement des données :', error);
+        console.error("Erreur lors du chargement des données :", error);
       } finally {
         setIsLoading(false);
       }
     };
-    
+
     if (open) {
       fetchData();
     }
@@ -62,16 +71,16 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
   useEffect(() => {
     if (star) {
       setFormData({
-        utilisateurId: star.utilisateurId || '',
-        raison: star.raison || '',
-        total: star.total || '',
+        utilisateurId: star.utilisateurId || "",
+        raison: star.raison || "",
+        total: star.total || "",
         dateAttribution: formatDate(star.dateAttribution),
       });
     } else {
       setFormData({
-        utilisateurId: '',
-        raison: '',
-        total: '',
+        utilisateurId: "",
+        raison: "",
+        total: "",
         dateAttribution: formatDate(new Date()),
       });
     }
@@ -80,29 +89,36 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: name === 'total' ? (value === '' ? '' : parseInt(value, 10) || '') : value
+      [name]:
+        name === "total"
+          ? value === ""
+            ? ""
+            : parseInt(value, 10) || ""
+          : value,
     }));
-    
+
     // Clear error when user starts typing
     if (errors[name]) {
-      setErrors(prev => ({
+      setErrors((prev) => ({
         ...prev,
-        [name]: ''
+        [name]: "",
       }));
     }
   };
 
   const validate = () => {
     const newErrors = {};
-    if (!formData.utilisateurId.trim()) newErrors.utilisateurId = 'Sélectionnez un utilisateur';
-    if (!formData.raison.trim()) newErrors.raison = 'La raison est requise';
-    if (formData.total === '' || isNaN(formData.total) || formData.total <= 0) {
-      newErrors.total = 'Veuillez entrer un nombre positif';
+    if (!formData.utilisateurId.trim())
+      newErrors.utilisateurId = "Sélectionnez un utilisateur";
+    if (!formData.raison.trim()) newErrors.raison = "La raison est requise";
+    if (formData.total === "" || isNaN(formData.total) || formData.total <= 0) {
+      newErrors.total = "Veuillez entrer un nombre positif";
     }
-    if (!formData.dateAttribution) newErrors.dateAttribution = 'La date est requise';
-    
+    if (!formData.dateAttribution)
+      newErrors.dateAttribution = "La date est requise";
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -110,72 +126,45 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
   const onSubmit = (e) => {
     e.preventDefault();
     if (!validate()) return;
-    
+
     const payload = {
-      id: star?.id || `ETOILE_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+      id:
+        star?.id || `ETOILE_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
       total: parseInt(formData.total, 10),
       dateAttribution: new Date(formData.dateAttribution).toISOString(),
       raison: formData.raison.trim(),
-      utilisateurId: formData.utilisateurId
+      utilisateurId: formData.utilisateurId,
     };
-    
-    console.log('[StarForm] Payload envoyé:', payload);
+
+    console.log("[StarForm] Payload envoyé:", payload);
     handleSubmit(payload);
   };
 
-
   return (
-    <Dialog 
-      open={open} 
+    <Dialog
+      open={open}
       onClose={handleClose}
-      fullWidth
       maxWidth="sm"
-      fullScreen={isMobile}
+      fullWidth
       PaperProps={{
         sx: {
           borderRadius: 2,
-          [theme.breakpoints.down('sm')]: {
-            m: 1,
-            width: '100%',
-            maxWidth: '100%',
-            height: '100%',
-            maxHeight: '100%',
-            borderRadius: 0,
-          },
+          boxShadow: theme.shadows[5],
         },
       }}
     >
-      <DialogTitle sx={{ 
-        m: 0, 
-        p: 3,
-        borderBottom: '1px solid',
-        borderColor: 'divider',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center'
-      }}>
-        <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
-          {star ? "Modifier l'étoile" : 'Nouvelle étoile'}
-        </Typography>
-        <IconButton
-          aria-label="close"
-          onClick={handleClose}
-          sx={{
-            color: (theme) => theme.palette.grey[500],
-          }}
-        >
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
-      
+      <StyledDialogTitle sx={{ '& .MuiTypography-root': { fontWeight: 600 } }}>
+        {star ? "Modifier l'étoile" : "Nouvelle étoile"}
+      </StyledDialogTitle>
+
       <form onSubmit={onSubmit}>
         <DialogContent sx={{ p: 3 }}>
           {isLoading ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+            <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
               <CircularProgress />
             </Box>
           ) : (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
               <FormControl fullWidth error={!!errors.utilisateurId}>
                 <InputLabel id="user-select-label">Utilisateur</InputLabel>
                 <Select
@@ -185,7 +174,7 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
                   onChange={handleChange}
                   label="Utilisateur"
                   sx={{
-                    '& .MuiOutlinedInput-root': {
+                    "& .MuiOutlinedInput-root": {
                       borderRadius: 2,
                     },
                   }}
@@ -197,12 +186,16 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
                   ))}
                 </Select>
                 {errors.utilisateurId && (
-                  <Typography variant="caption" color="error" sx={{ mt: 1, display: 'block' }}>
+                  <Typography
+                    variant="caption"
+                    color="error"
+                    sx={{ mt: 1, display: "block" }}
+                  >
                     {errors.utilisateurId}
                   </Typography>
                 )}
               </FormControl>
-              
+
               <TextField
                 name="raison"
                 label="Raison"
@@ -212,10 +205,10 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
                 value={formData.raison}
                 onChange={handleChange}
                 error={!!errors.raison}
-                helperText={errors.raison || ' '}
+                helperText={errors.raison || " "}
                 required
                 sx={{
-                  '& .MuiOutlinedInput-root': {
+                  "& .MuiOutlinedInput-root": {
                     borderRadius: 2,
                   },
                 }}
@@ -230,11 +223,11 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
                 value={formData.total}
                 onChange={handleChange}
                 error={!!errors.total}
-                helperText={errors.total || 'Entrez un nombre positif'}
+                helperText={errors.total || "Entrez un nombre positif"}
                 required
                 inputProps={{
-                  min: '1',
-                  step: '1',
+                  min: "1",
+                  step: "1",
                 }}
                 InputProps={{
                   endAdornment: (
@@ -246,7 +239,7 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
                   ),
                 }}
                 sx={{
-                  '& .MuiOutlinedInput-root': {
+                  "& .MuiOutlinedInput-root": {
                     borderRadius: 2,
                   },
                 }}
@@ -261,13 +254,13 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
                 value={formData.dateAttribution}
                 onChange={handleChange}
                 error={!!errors.dateAttribution}
-                helperText={errors.dateAttribution || ' '}
+                helperText={errors.dateAttribution || " "}
                 InputLabelProps={{
                   shrink: true,
                 }}
                 required
                 sx={{
-                  '& .MuiOutlinedInput-root': {
+                  "& .MuiOutlinedInput-root": {
                     borderRadius: 2,
                   },
                 }}
@@ -275,11 +268,25 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
             </Box>
           )}
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 0 }}>
-          <Button 
+        <DialogActions
+          sx={{
+            px: 3,
+            py: 2,
+            borderTop: `1px solid ${theme.palette.divider}`,
+            position: fullScreen ? "fixed" : "sticky",
+            bottom: 0,
+            right: 0,
+            left: 0,
+            backgroundColor: fullScreen
+              ? theme.palette.background.paper
+              : "inherit",
+            zIndex: 10,
+          }}
+        >
+          <Button
             onClick={handleClose}
             sx={{
-              textTransform: 'none',
+              textTransform: "none",
               px: 3,
               py: 1,
               borderRadius: 2,
@@ -287,21 +294,21 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
           >
             Annuler
           </Button>
-          <Button 
-            type="submit" 
+          <Button
+            type="submit"
             variant="contained"
             sx={{
-              textTransform: 'none',
+              textTransform: "none",
               px: 3,
               py: 1,
               borderRadius: 2,
-              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.1)',
-              '&:hover': {
-                boxShadow: '0 6px 16px rgba(0, 0, 0, 0.15)',
-              }
+              boxShadow: "0 4px 14px rgba(0, 0, 0, 0.1)",
+              "&:hover": {
+                boxShadow: "0 6px 16px rgba(0, 0, 0, 0.15)",
+              },
             }}
           >
-            {star ? 'Mettre à jour' : 'Ajouter'}
+            {star ? "Mettre à jour" : "Ajouter"}
           </Button>
         </DialogActions>
       </form>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   Dialog,
   DialogTitle,
@@ -16,18 +16,27 @@ import {
   CircularProgress,
   useTheme,
   useMediaQuery,
-  IconButton
-} from '@mui/material';
-import { Close as CloseIcon } from '@mui/icons-material';
-import api from '../utils/api';
+  styled,
+} from "@mui/material";
+import api from "../utils/api";
+
+// Styles personnalisés
+const StyledDialogTitle = styled(DialogTitle)(({ theme }) => ({
+  backgroundColor: theme.palette.primary.main,
+  color: theme.palette.primary.contrastText,
+  padding: theme.spacing(2, 3),
+  "& .MuiTypography-root": {
+    fontWeight: 600,
+  },
+}));
 
 const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const fullScreen = useMediaQuery(theme.breakpoints.down("md"));
   const [formData, setFormData] = useState({
-    nom: '',
-    poids: '',
-    challengeId: '',
+    nom: "",
+    poids: "",
+    challengeId: "",
   });
   const [errors, setErrors] = useState({});
   const [challenges, setChallenges] = useState([]);
@@ -37,15 +46,15 @@ const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
     const fetchChallenges = async () => {
       setIsLoading(true);
       try {
-        const response = await api.get('/challenges');
+        const response = await api.get("/challenges");
         setChallenges(response.data);
       } catch (error) {
-        console.error('Erreur lors de la récupération des challenges :', error);
+        console.error("Erreur lors de la récupération des challenges :", error);
       } finally {
         setIsLoading(false);
       }
     };
-    
+
     if (open) {
       fetchChallenges();
     }
@@ -54,15 +63,15 @@ const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
   useEffect(() => {
     if (criterion) {
       setFormData({
-        nom: criterion.nom || '',
-        poids: criterion.poids || '',
-        challengeId: criterion.challengeId || '',
+        nom: criterion.nom || "",
+        poids: criterion.poids || "",
+        challengeId: criterion.challengeId || "",
       });
     } else {
       setFormData({
-        nom: '',
-        poids: '',
-        challengeId: '',
+        nom: "",
+        poids: "",
+        challengeId: "",
       });
     }
     setErrors({});
@@ -70,28 +79,34 @@ const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: name === 'poids' ? (value === '' ? '' : parseFloat(value) || '') : value
+      [name]:
+        name === "poids"
+          ? value === ""
+            ? ""
+            : parseFloat(value) || ""
+          : value,
     }));
-    
+
     // Clear error when user starts typing
     if (errors[name]) {
-      setErrors(prev => ({
+      setErrors((prev) => ({
         ...prev,
-        [name]: ''
+        [name]: "",
       }));
     }
   };
 
   const validate = () => {
     const newErrors = {};
-    if (!formData.nom.trim()) newErrors.nom = 'Le nom est requis';
-    if (formData.poids === '' || isNaN(formData.poids) || formData.poids <= 0) {
-      newErrors.poids = 'Veuillez entrer un poids valide (nombre positif)';
+    if (!formData.nom.trim()) newErrors.nom = "Le nom est requis";
+    if (formData.poids === "" || isNaN(formData.poids) || formData.poids <= 0) {
+      newErrors.poids = "Veuillez entrer un poids valide (nombre positif)";
     }
-    if (!formData.challengeId) newErrors.challengeId = 'Veuillez sélectionner un challenge';
-    
+    if (!formData.challengeId)
+      newErrors.challengeId = "Veuillez sélectionner un challenge";
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -99,70 +114,45 @@ const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
   const handleFormSubmit = (e) => {
     e.preventDefault();
     if (!validate()) return;
-    
+
     const payload = {
-      id: criterion?.id || `CRIT_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+      id:
+        criterion?.id ||
+        `CRIT_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
       nom: formData.nom.trim(),
       poids: parseFloat(formData.poids),
-      challengeId: formData.challengeId
+      challengeId: formData.challengeId,
     };
-    
-    console.log('[CriterionForm] Payload envoyé:', payload);
+
+    console.log("[CriterionForm] Payload envoyé:", payload);
     handleSubmit(payload);
   };
 
   return (
-    <Dialog 
-      open={open} 
+    <Dialog
+      open={open}
       onClose={handleClose}
-      fullWidth
       maxWidth="sm"
-      fullScreen={isMobile}
+      fullWidth
       PaperProps={{
         sx: {
           borderRadius: 2,
-          [theme.breakpoints.down('sm')]: {
-            m: 1,
-            width: '100%',
-            maxWidth: '100%',
-            height: '100%',
-            maxHeight: '100%',
-            borderRadius: 0,
-          },
+          boxShadow: theme.shadows[5],
         },
       }}
     >
-      <DialogTitle sx={{ 
-        m: 0, 
-        p: 3,
-        borderBottom: '1px solid',
-        borderColor: 'divider',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center'
-      }}>
-        <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
-          {criterion ? 'Modifier le critère' : 'Nouveau critère'}
-        </Typography>
-        <IconButton
-          aria-label="close"
-          onClick={handleClose}
-          sx={{
-            color: (theme) => theme.palette.grey[500],
-          }}
-        >
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
-      
+      <StyledDialogTitle sx={{ "& .MuiTypography-root": { fontWeight: 600 } }}>
+        {criterion ? "Modifier le critère" : "Ajouter un critère"}
+      </StyledDialogTitle>
+
       <form onSubmit={handleFormSubmit}>
         <DialogContent sx={{ p: 3 }}>
           {isLoading ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+            <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
               <CircularProgress />
             </Box>
           ) : (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
               <TextField
                 autoFocus
                 name="nom"
@@ -173,10 +163,10 @@ const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
                 value={formData.nom}
                 onChange={handleChange}
                 error={!!errors.nom}
-                helperText={errors.nom || ' '}
+                helperText={errors.nom || " "}
                 required
                 sx={{
-                  '& .MuiOutlinedInput-root': {
+                  "& .MuiOutlinedInput-root": {
                     borderRadius: 2,
                   },
                 }}
@@ -191,11 +181,14 @@ const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
                 value={formData.poids}
                 onChange={handleChange}
                 error={!!errors.poids}
-                helperText={errors.poids || 'Le poids influence l\'importance de ce critère dans l\'évaluation'}
+                helperText={
+                  errors.poids ||
+                  "Le poids influence l'importance de ce critère dans l'évaluation"
+                }
                 required
                 inputProps={{
-                  step: '0.1',
-                  min: '0.1',
+                  step: "0.1",
+                  min: "0.1",
                 }}
                 InputProps={{
                   endAdornment: (
@@ -207,19 +200,19 @@ const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
                   ),
                 }}
                 sx={{
-                  '& .MuiOutlinedInput-root': {
+                  "& .MuiOutlinedInput-root": {
                     borderRadius: 2,
                   },
                 }}
               />
 
-              <FormControl 
-                fullWidth 
+              <FormControl
+                fullWidth
                 variant="outlined"
                 error={!!errors.challengeId}
                 required
                 sx={{
-                  '& .MuiOutlinedInput-root': {
+                  "& .MuiOutlinedInput-root": {
                     borderRadius: 2,
                   },
                 }}
@@ -246,7 +239,11 @@ const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
                   ))}
                 </Select>
                 {errors.challengeId && (
-                  <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5, display: 'block' }}>
+                  <Typography
+                    variant="caption"
+                    color="error"
+                    sx={{ mt: 0.5, ml: 1.5, display: "block" }}
+                  >
                     {errors.challengeId}
                   </Typography>
                 )}
@@ -254,26 +251,27 @@ const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
             </Box>
           )}
         </DialogContent>
-        
-        <DialogActions sx={{ 
-          p: 3, 
-          pt: 0,
-          borderTop: '1px solid',
-          borderColor: 'divider',
-          justifyContent: 'space-between',
-          [theme.breakpoints.down('sm')]: {
-            position: 'sticky',
+
+        <DialogActions
+          sx={{
+            px: 3,
+            py: 2,
+            borderTop: `1px solid ${theme.palette.divider}`,
+            position: fullScreen ? "fixed" : "sticky",
             bottom: 0,
-            backgroundColor: 'background.paper',
-            zIndex: 1,
-            boxShadow: '0 -4px 12px rgba(0, 0, 0, 0.05)'
-          }
-        }}>
-          <Button 
+            right: 0,
+            left: 0,
+            backgroundColor: fullScreen
+              ? theme.palette.background.paper
+              : "inherit",
+            zIndex: 10,
+          }}
+        >
+          <Button
             onClick={handleClose}
             color="inherit"
             sx={{
-              textTransform: 'none',
+              textTransform: "none",
               borderRadius: 2,
               px: 3,
               py: 1,
@@ -282,13 +280,13 @@ const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
           >
             Annuler
           </Button>
-          <Button 
-            type="submit" 
+          <Button
+            type="submit"
             variant="contained"
             color="primary"
             disabled={isLoading}
             sx={{
-              textTransform: 'none',
+              textTransform: "none",
               borderRadius: 2,
               px: 3,
               py: 1,
@@ -299,9 +297,9 @@ const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
             {isLoading ? (
               <CircularProgress size={24} color="inherit" />
             ) : criterion ? (
-              'Mettre à jour'
+              "Mettre à jour"
             ) : (
-              'Créer le critère'
+              "Créer le critère"
             )}
           </Button>
         </DialogActions>

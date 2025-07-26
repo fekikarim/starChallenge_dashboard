@@ -1,31 +1,40 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
   DialogActions,
   Button,
   TextField,
-  Box,
   Typography,
   useTheme,
   useMediaQuery,
-  IconButton,
   FormControl,
   InputLabel,
   Select,
-  MenuItem
-} from '@mui/material';
-import { Close as CloseIcon } from '@mui/icons-material';
-import api from '../utils/api';
+  styled,
+  MenuItem,
+  DialogTitle,
+} from "@mui/material";
+import api from "../utils/api";
+
+// Styles personnalisés
+const StyledDialogTitle = styled(DialogTitle)(({ theme }) => ({
+  backgroundColor: theme.palette.primary.main,
+  color: theme.palette.primary.contrastText,
+  padding: theme.spacing(2, 3),
+  "& .MuiTypography-root": {
+    fontWeight: 600,
+  },
+}));
 
 const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
   const theme = useTheme();
-  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
+  const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const [formData, setFormData] = useState({
-    type: '',
-    description: '',
-    palierId: '',
-    dateAttribution: '',
+    type: "",
+    description: "",
+    palierId: "",
+    dateAttribution: "",
   });
   const [errors, setErrors] = useState({});
   const [tiers, setTiers] = useState([]);
@@ -33,10 +42,10 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
   useEffect(() => {
     const fetchTiers = async () => {
       try {
-        const response = await api.get('/paliers');
+        const response = await api.get("/paliers");
         setTiers(response.data);
       } catch (error) {
-        console.error('Erreur lors de la récupération des paliers :', error);
+        console.error("Erreur lors de la récupération des paliers :", error);
       }
     };
     fetchTiers();
@@ -45,17 +54,19 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
   useEffect(() => {
     if (reward) {
       setFormData({
-        type: reward.type || '',
-        description: reward.description || '',
-        palierId: reward.palierId || '',
-        dateAttribution: reward.dateAttribution ? new Date(reward.dateAttribution).toISOString().split('T')[0] : '',
+        type: reward.type || "",
+        description: reward.description || "",
+        palierId: reward.palierId || "",
+        dateAttribution: reward.dateAttribution
+          ? new Date(reward.dateAttribution).toISOString().split("T")[0]
+          : "",
       });
     } else {
       setFormData({
-        type: '',
-        description: '',
-        palierId: '',
-        dateAttribution: '',
+        type: "",
+        description: "",
+        palierId: "",
+        dateAttribution: "",
       });
     }
     setErrors({});
@@ -63,16 +74,17 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
-    setErrors({ ...errors, [e.target.name]: '' });
+    setErrors({ ...errors, [e.target.name]: "" });
   };
 
   // Validation avancée
   const validate = () => {
     const newErrors = {};
-    if (!formData.type) newErrors.type = 'Type requis';
-    if (!formData.description) newErrors.description = 'Description requise';
-    if (!formData.palierId) newErrors.palierId = 'Palier requis';
-    if (!formData.dateAttribution) newErrors.dateAttribution = 'Date d\'attribution requise';
+    if (!formData.type) newErrors.type = "Type requis";
+    if (!formData.description) newErrors.description = "Description requise";
+    if (!formData.palierId) newErrors.palierId = "Palier requis";
+    if (!formData.dateAttribution)
+      newErrors.dateAttribution = "Date d'attribution requise";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -81,11 +93,14 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
     e.preventDefault();
     if (!validate()) return;
     const payload = {
-      id: reward && reward.id ? reward.id : `RECOMP_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+      id:
+        reward && reward.id
+          ? reward.id
+          : `RECOMP_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
       type: formData.type,
       description: formData.description,
       dateAttribution: new Date(formData.dateAttribution).toISOString(),
-      palierId: formData.palierId
+      palierId: formData.palierId,
     };
     handleSubmit(payload);
   };
@@ -94,34 +109,19 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
     <Dialog
       open={open}
       onClose={handleClose}
-      fullScreen={fullScreen}
       maxWidth="sm"
       fullWidth
       PaperProps={{
         sx: {
-          borderRadius: fullScreen ? 0 : 3,
+          borderRadius: 2,
+          boxShadow: theme.shadows[5],
         },
       }}
     >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          pr: 1,
-          pl: 3,
-          pt: 2.5,
-          pb: 1.5,
-          borderBottom: `1px solid ${theme.palette.divider}`,
-        }}
-      >
-        <Typography variant="h6" sx={{ fontWeight: 600 }}>
-          {reward ? 'Modifier la Récompense' : 'Ajouter une Récompense'}
-        </Typography>
-        <IconButton onClick={handleClose} sx={{ ml: 2 }}>
-          <CloseIcon />
-        </IconButton>
-      </Box>
+      <StyledDialogTitle sx={{ '& .MuiTypography-root': { fontWeight: 600 } }}>
+        {reward ? "Modifier la Récompense" : "Ajouter une Récompense"}
+      </StyledDialogTitle>
+
       <form onSubmit={onSubmit} autoComplete="off">
         <DialogContent sx={{ pt: 2 }}>
           <TextField
@@ -153,7 +153,12 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
             required
             sx={{ mb: 2, borderRadius: 2 }}
           />
-          <FormControl fullWidth margin="dense" error={!!errors.palierId} sx={{ mb: 2 }}>
+          <FormControl
+            fullWidth
+            margin="dense"
+            error={!!errors.palierId}
+            sx={{ mb: 2 }}
+          >
             <InputLabel>Palier</InputLabel>
             <Select
               name="palierId"
@@ -194,11 +199,13 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
             px: 3,
             py: 2,
             borderTop: `1px solid ${theme.palette.divider}`,
-            position: fullScreen ? 'fixed' : 'sticky',
+            position: fullScreen ? "fixed" : "sticky",
             bottom: 0,
             right: 0,
             left: 0,
-            backgroundColor: fullScreen ? theme.palette.background.paper : 'inherit',
+            backgroundColor: fullScreen
+              ? theme.palette.background.paper
+              : "inherit",
             zIndex: 10,
           }}
         >

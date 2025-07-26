@@ -11,7 +11,6 @@ import {
   Select, 
   MenuItem, 
   TextField,
-  Typography,
   useTheme,
   FormHelperText,
   CircularProgress,
@@ -216,9 +215,7 @@ const ChallengeForm = ({ open, handleClose, handleSubmit, challenge }) => {
         }}
       >
         <StyledDialogTitle>
-          <Typography variant="h6">
-            {challenge ? 'Modifier le défi' : 'Nouveau défi'}
-          </Typography>
+          {challenge ? 'Modifier le défi' : 'Nouveau défi'}
         </StyledDialogTitle>
         
         <form onSubmit={handleFormSubmit}>
@@ -252,16 +249,15 @@ const ChallengeForm = ({ open, handleClose, handleSubmit, challenge }) => {
                   label="Date de début"
                   value={formData.dateDebut}
                   onChange={handleDateChange('dateDebut')}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      fullWidth
-                      error={!!errors.dateDebut}
-                      helperText={errors.dateDebut}
-                      disabled={loading}
-                      required
-                    />
-                  )}
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      error: !!errors.dateDebut,
+                      helperText: errors.dateDebut,
+                      disabled: loading,
+                      required: true
+                    }
+                  }}
                 />
               </StyledFormControl>
               
@@ -271,16 +267,15 @@ const ChallengeForm = ({ open, handleClose, handleSubmit, challenge }) => {
                   value={formData.dateFin}
                   onChange={handleDateChange('dateFin')}
                   minDate={formData.dateDebut || undefined}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      fullWidth
-                      error={!!errors.dateFin}
-                      helperText={errors.dateFin}
-                      disabled={loading || !formData.dateDebut}
-                      required
-                    />
-                  )}
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      error: !!errors.dateFin,
+                      helperText: errors.dateFin,
+                      disabled: loading || !formData.dateDebut,
+                      required: true
+                    }
+                  }}
                 />
               </StyledFormControl>
             </Box>

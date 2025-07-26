@@ -303,91 +303,99 @@ const Winners = () => {
 
   return (
     <StyledContainer maxWidth="xl">
-      <Box
-        display="flex"
-        justifyContent="space-between"
-        alignItems="center"
-        mb={4}
-      >
-        <PageTitle variant="h4">
-          <Box display="flex" alignItems="center">
-            Gestion des Gagnants
-          </Box>
-        </PageTitle>
-        <Button
-          variant="contained"
-          color="primary"
-          startIcon={<AddIcon />}
-          onClick={() => handleOpen()}
+      <Box sx={{ mb: 4 }}>
+        <Box
           sx={{
-            textTransform: "none",
-            borderRadius: 2,
-            px: 3,
-            py: 1,
-            fontWeight: 600,
-            boxShadow: "0 4px 14px rgba(0, 0, 0, 0.1)",
-            "&:hover": {
-              boxShadow: "0 6px 16px rgba(0, 0, 0, 0.15)",
-            },
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 2,
+            mb: 4,
           }}
         >
-          Ajouter un gagnant
-        </Button>
-      </Box>
+          <PageTitle variant="h4" component="h1">
+            Gestion des Gagnants
+          </PageTitle>
+          <Button
+            variant="contained"
+            color="primary"
+            startIcon={<AddIcon />}
+            onClick={() => handleOpen()}
+            sx={{
+              textTransform: "none",
+              borderRadius: 2,
+              px: 3,
+              py: 1,
+              fontWeight: 600,
+              boxShadow: "0 4px 14px rgba(0, 0, 0, 0.1)",
+              "&:hover": {
+                boxShadow: "0 6px 16px rgba(0, 0, 0, 0.15)",
+              },
+            }}
+          >
+            Ajouter un gagnant
+          </Button>
+        </Box>
 
-      {/* Search Card */}
-      <SearchCard elevation={0}>
-        <CardContent>
-          <Grid container spacing={2} alignItems="center">
-            <Grid size={{ xs: 12, md: 6 }}>
-              <TextField
-                fullWidth
-                variant="outlined"
-                placeholder="Rechercher un gagnant..."
-                value={searchTerm}
-                onChange={handleSearchChange}
-                sx={{
-                  "& .MuiOutlinedInput-root": {
-                    borderRadius: 2,
-                    backgroundColor: (theme) => theme.palette.background.paper,
-                  },
-                  "& .MuiOutlinedInput-input": {
-                    py: 1.5,
-                  },
-                }}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchIcon color="action" />
-                    </InputAdornment>
-                  ),
-                }}
-                size="medium"
-              />
+        {/* Search Card */}
+        <SearchCard elevation={0}>
+          <CardContent>
+            <Grid container spacing={2} alignItems="center">
+              <Grid size={{ xs: 12, md: 6 }}>
+                <TextField
+                  fullWidth
+                  variant="outlined"
+                  placeholder="Rechercher un gagnant..."
+                  value={searchTerm}
+                  onChange={handleSearchChange}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: 2,
+                      backgroundColor: (theme) =>
+                        theme.palette.background.paper,
+                    },
+                    "& .MuiOutlinedInput-input": {
+                      py: 1.5,
+                    },
+                  }}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon color="action" />
+                      </InputAdornment>
+                    ),
+                  }}
+                  size="medium"
+                />
+              </Grid>
+              <Grid
+                size={{ xs: 12, md: 6 }}
+                sx={{ textAlign: { xs: "left", md: "right" } }}
+              >
+                <Chip
+                  label={`${filteredWinners.length} ${
+                    filteredWinners.length > 1 ? "gagnants" : "gagnant"
+                  }`}
+                  color="primary"
+                  variant="outlined"
+                  sx={{
+                    fontWeight: 500,
+                    borderRadius: 1,
+                    px: 1,
+                    py: 0.5,
+                    borderColor: "divider",
+                    backgroundColor: (theme) =>
+                      theme.palette.mode === "dark"
+                        ? "rgba(255, 255, 255, 0.08)"
+                        : "rgba(0, 0, 0, 0.04)",
+                  }}
+                />
+              </Grid>
             </Grid>
-            <Grid size={{ xs: 12, md: 6 }} sx={{ textAlign: { xs: "left", md: "right" } }}>
-              <Chip
-                label={`${filteredWinners.length} ${
-                  filteredWinners.length > 1 ? "gagnants" : "gagnant"
-                }`}
-                color="primary"
-                variant="outlined"
-                sx={{
-                  fontWeight: 500,
-                  borderRadius: 1,
-                  px: 1,
-                  py: 0.5,
-                  borderColor: "divider",
-                  backgroundColor: (theme) =>
-                    theme.palette.mode === "dark"
-                      ? "rgba(255, 255, 255, 0.08)"
-                      : "rgba(0, 0, 0, 0.04)",
-                }}
-              />
-            </Grid>
-          </Grid>
-        </CardContent>
-      </SearchCard>
+          </CardContent>
+        </SearchCard>
+      </Box>
 
       {/* Winners Table */}
       <Paper
@@ -618,22 +626,8 @@ const Winners = () => {
               siblingCount={1}
               boundaryCount={1}
               sx={{
-                "& .MuiPaginationItem-root": {
-                  borderRadius: 8,
-                  margin: "0 2px",
-                  minWidth: 32,
-                  height: 32,
-                  "&.Mui-selected": {
-                    fontWeight: 600,
-                    backgroundColor: "primary.main",
-                    color: "primary.contrastText",
-                    "&:hover": {
-                      backgroundColor: "primary.dark",
-                    },
-                  },
-                  "&:hover": {
-                    backgroundColor: "action.hover",
-                  },
+                "& .MuiPagination-ul": {
+                  flexWrap: "nowrap",
                 },
               }}
             />

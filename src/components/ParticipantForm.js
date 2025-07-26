@@ -14,36 +14,24 @@ import {
   Typography,
   CircularProgress,
   InputAdornment,
-  styled
+  styled,
+  useTheme,
+  useMediaQuery
 } from '@mui/material';
 import { 
   Person as PersonIcon, 
   EmojiEvents as ChallengeIcon,
   Score as ScoreIcon,
-  Close as CloseIcon,
   Save as SaveIcon
 } from '@mui/icons-material';
-import { IconButton } from '@mui/material';
 import api from '../utils/api';
 
-// Styled components
-const StyledDialog = styled(Dialog)(({ theme }) => ({
-  '& .MuiDialog-paper': {
-    borderRadius: 12,
-    width: '100%',
-    maxWidth: 500,
-    backgroundColor: theme.palette.background.paper,
-  },
-}));
-
+// Styles personnalisés
 const StyledDialogTitle = styled(DialogTitle)(({ theme }) => ({
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  padding: theme.spacing(2, 3),
   backgroundColor: theme.palette.primary.main,
-  color: theme.palette.common.white,
-  '& .MuiTypography-root': {
+  color: theme.palette.primary.contrastText,
+  padding: theme.spacing(2, 3),
+  "& .MuiTypography-root": {
     fontWeight: 600,
   },
 }));
@@ -53,12 +41,6 @@ const StyledDialogContent = styled(DialogContent)(({ theme }) => ({
   '& .MuiFormControl-root': {
     marginBottom: theme.spacing(3),
   },
-}));
-
-const StyledDialogActions = styled(DialogActions)(({ theme }) => ({
-  padding: theme.spacing(2, 3),
-  borderTop: `1px solid ${theme.palette.divider}`,
-  justifyContent: 'space-between',
 }));
 
 const StyledButton = styled(Button)(({ theme }) => ({
@@ -92,6 +74,8 @@ const StyledSelect = styled(Select)(({ theme }) => ({
 
 const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
   const [loading, setLoading] = useState(false);
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down("md"));
   const [formData, setFormData] = useState({
     utilisateurId: '',
     challengeId: '',
@@ -178,18 +162,20 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
   };
 
   return (
-    <StyledDialog open={open} onClose={!loading ? handleClose : null}>
-      <StyledDialogTitle>
-        {participant ? 'Modifier le participant' : 'Ajouter un participant'}
-        <IconButton 
-          edge="end" 
-          color="inherit" 
-          onClick={handleClose} 
-          disabled={loading}
-          aria-label="fermer"
-        >
-          <CloseIcon />
-        </IconButton>
+    <Dialog
+      open={open}
+      onClose={handleClose}
+      maxWidth="sm"
+      fullWidth
+      PaperProps={{
+        sx: {
+          borderRadius: 2,
+          boxShadow: theme.shadows[5],
+        },
+      }}
+    >
+      <StyledDialogTitle sx={{ '& .MuiTypography-root': { fontWeight: 600 } }}>
+        {participant ? "Modifier le participant" : "Ajouter un participant"}
       </StyledDialogTitle>
       
       <form onSubmit={onSubmit}>
@@ -328,7 +314,21 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
           )}
         </StyledDialogContent>
         
-        <StyledDialogActions>
+        <DialogActions
+          sx={{
+            px: 3,
+            py: 2,
+            borderTop: `1px solid ${theme.palette.divider}`,
+            position: fullScreen ? "fixed" : "sticky",
+            bottom: 0,
+            right: 0,
+            left: 0,
+            backgroundColor: fullScreen
+              ? theme.palette.background.paper
+              : "inherit",
+            zIndex: 10,
+          }}
+        >
           <StyledButton 
             onClick={handleClose} 
             disabled={loading}
@@ -345,9 +345,9 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
           >
             {participant ? 'Mettre à jour' : 'Créer'}
           </StyledButton>
-        </StyledDialogActions>
+        </DialogActions>
       </form>
-    </StyledDialog>
+    </Dialog>
   );
 };
 

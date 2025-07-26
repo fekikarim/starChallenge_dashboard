@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   Dialog,
   DialogTitle,
@@ -7,35 +7,42 @@ import {
   Button,
   TextField,
   Box,
-  Typography,
   useTheme,
   useMediaQuery,
-  IconButton
-} from '@mui/material';
-import { Close as CloseIcon } from '@mui/icons-material';
+  styled,
+} from "@mui/material";
+// Styles personnalisés
+const StyledDialogTitle = styled(DialogTitle)(({ theme }) => ({
+  backgroundColor: theme.palette.primary.main,
+  color: theme.palette.primary.contrastText,
+  padding: theme.spacing(2, 3),
+  "& .MuiTypography-root": {
+    fontWeight: 600,
+  },
+}));
 
 const TierForm = ({ open, handleClose, handleSubmit, tier }) => {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const [formData, setFormData] = useState({
-    nom: '',
-    etoilesMin: '',
-    description: '',
+    nom: "",
+    etoilesMin: "",
+    description: "",
   });
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
     if (tier) {
       setFormData({
-        nom: tier.nom || '',
-        etoilesMin: tier.etoilesMin || '',
-        description: tier.description || '',
+        nom: tier.nom || "",
+        etoilesMin: tier.etoilesMin || "",
+        description: tier.description || "",
       });
     } else {
       setFormData({
-        nom: '',
-        etoilesMin: '',
-        description: '',
+        nom: "",
+        etoilesMin: "",
+        description: "",
       });
     }
     setErrors({});
@@ -43,15 +50,20 @@ const TierForm = ({ open, handleClose, handleSubmit, tier }) => {
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
-    setErrors({ ...errors, [e.target.name]: '' });
+    setErrors({ ...errors, [e.target.name]: "" });
   };
 
   // Validation avancée
   const validate = () => {
     const newErrors = {};
-    if (!formData.nom) newErrors.nom = 'Nom requis';
-    if (!formData.etoilesMin || isNaN(formData.etoilesMin) || Number(formData.etoilesMin) <= 0) newErrors.etoilesMin = 'Nombre d\'étoiles numérique positif requis';
-    if (!formData.description) newErrors.description = 'Description requise';
+    if (!formData.nom) newErrors.nom = "Nom requis";
+    if (
+      !formData.etoilesMin ||
+      isNaN(formData.etoilesMin) ||
+      Number(formData.etoilesMin) <= 0
+    )
+      newErrors.etoilesMin = "Nombre d'étoiles numérique positif requis";
+    if (!formData.description) newErrors.description = "Description requise";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -60,59 +72,34 @@ const TierForm = ({ open, handleClose, handleSubmit, tier }) => {
     e.preventDefault();
     if (!validate()) return;
     const payload = {
-      id: tier && tier.id ? tier.id : `PALIER_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+      id:
+        tier && tier.id
+          ? tier.id
+          : `PALIER_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
       nom: formData.nom,
       etoilesMin: parseInt(formData.etoilesMin, 10),
-      description: formData.description
+      description: formData.description,
     };
-    console.log('[TierForm] Payload envoyé:', payload);
+    console.log("[TierForm] Payload envoyé:", payload);
     handleSubmit(payload);
   };
-
 
   return (
     <Dialog
       open={open}
       onClose={handleClose}
-      fullWidth
       maxWidth="sm"
-      fullScreen={isMobile}
+      fullWidth
       PaperProps={{
         sx: {
           borderRadius: 2,
-          [theme.breakpoints.down('sm')]: {
-            m: 1,
-            width: '100%',
-            maxWidth: '100%',
-            height: '100%',
-            maxHeight: '100%',
-            borderRadius: 0,
-          },
+          boxShadow: theme.shadows[5],
         },
       }}
     >
-      <DialogTitle sx={{ 
-        m: 0, 
-        p: 3,
-        borderBottom: '1px solid',
-        borderColor: 'divider',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center'
-      }}>
-        <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
-          {tier ? 'Modifier le Palier' : 'Nouveau Palier'}
-        </Typography>
-        <IconButton
-          aria-label="close"
-          onClick={handleClose}
-          sx={{
-            color: (theme) => theme.palette.grey[500],
-          }}
-        >
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
+      <StyledDialogTitle sx={{ '& .MuiTypography-root': { fontWeight: 600 } }}>
+        {tier ? "Modifier le Palier" : "Nouveau Palier"}
+      </StyledDialogTitle>
       <form onSubmit={onSubmit}>
         <DialogContent sx={{ p: 3 }}>
           <Box display="flex" flexDirection="column" gap={2}>
@@ -125,9 +112,9 @@ const TierForm = ({ open, handleClose, handleSubmit, tier }) => {
               value={formData.nom}
               onChange={handleChange}
               error={!!errors.nom}
-              helperText={errors.nom || 'Le nom du palier'}
+              helperText={errors.nom || "Le nom du palier"}
               required
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+              sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
             />
             <TextField
               name="etoilesMin"
@@ -138,10 +125,12 @@ const TierForm = ({ open, handleClose, handleSubmit, tier }) => {
               value={formData.etoilesMin}
               onChange={handleChange}
               error={!!errors.etoilesMin}
-              helperText={errors.etoilesMin || 'Nombre d\'étoiles requis pour ce palier'}
+              helperText={
+                errors.etoilesMin || "Nombre d'étoiles requis pour ce palier"
+              }
               required
-              inputProps={{ min: '1', step: '1' }}
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+              inputProps={{ min: "1", step: "1" }}
+              sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
             />
             <TextField
               name="description"
@@ -152,31 +141,32 @@ const TierForm = ({ open, handleClose, handleSubmit, tier }) => {
               value={formData.description}
               onChange={handleChange}
               error={!!errors.description}
-              helperText={errors.description || 'Description du palier'}
+              helperText={errors.description || "Description du palier"}
               required
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+              sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
             />
           </Box>
         </DialogContent>
-        <DialogActions sx={{ 
-          p: 3, 
-          pt: 0,
-          borderTop: '1px solid',
-          borderColor: 'divider',
-          justifyContent: 'space-between',
-          [theme.breakpoints.down('sm')]: {
-            position: 'sticky',
+        <DialogActions
+          sx={{
+            px: 3,
+            py: 2,
+            borderTop: `1px solid ${theme.palette.divider}`,
+            position: fullScreen ? "fixed" : "sticky",
             bottom: 0,
-            backgroundColor: 'background.paper',
-            zIndex: 1,
-            boxShadow: '0 -4px 12px rgba(0, 0, 0, 0.05)'
-          }
-        }}>
-          <Button 
+            right: 0,
+            left: 0,
+            backgroundColor: fullScreen
+              ? theme.palette.background.paper
+              : "inherit",
+            zIndex: 10,
+          }}
+        >
+          <Button
             onClick={handleClose}
             color="inherit"
             sx={{
-              textTransform: 'none',
+              textTransform: "none",
               borderRadius: 2,
               px: 3,
               py: 1,
@@ -185,12 +175,12 @@ const TierForm = ({ open, handleClose, handleSubmit, tier }) => {
           >
             Annuler
           </Button>
-          <Button 
-            type="submit" 
+          <Button
+            type="submit"
             variant="contained"
             color="primary"
             sx={{
-              textTransform: 'none',
+              textTransform: "none",
               borderRadius: 2,
               px: 3,
               py: 1,
@@ -198,7 +188,7 @@ const TierForm = ({ open, handleClose, handleSubmit, tier }) => {
               minWidth: 120,
             }}
           >
-            {tier ? 'Mettre à jour' : 'Créer le palier'}
+            {tier ? "Mettre à jour" : "Créer le palier"}
           </Button>
         </DialogActions>
       </form>

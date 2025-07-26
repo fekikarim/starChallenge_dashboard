@@ -11,21 +11,30 @@ import {
   Select,
   MenuItem,
   TextField,
-  Typography,
   InputAdornment,
   CircularProgress,
   useTheme,
   useMediaQuery,
-  IconButton,
+  styled,
+  Typography,
 } from '@mui/material';
-import { Save as SaveIcon, Close as CloseIcon } from '@mui/icons-material';
+import { Save as SaveIcon } from '@mui/icons-material';
 import api from '../utils/api';
 
-// Les styles sont maintenant directement appliqués aux composants MUI
+// Styles personnalisés
+const StyledDialogTitle = styled(DialogTitle)(({ theme }) => ({
+  backgroundColor: theme.palette.primary.main,
+  color: theme.palette.primary.contrastText,
+  padding: theme.spacing(2, 3),
+  "& .MuiTypography-root": {
+    fontWeight: 600,
+  },
+}));
 
 const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const fullScreen = useMediaQuery(theme.breakpoints.down('md'));
   const [formData, setFormData] = useState({
     participantId: '',
     critereId: '',
@@ -191,28 +200,9 @@ const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
         },
       }}
     >
-      <DialogTitle sx={{ 
-        m: 0, 
-        p: 3,
-        borderBottom: '1px solid',
-        borderColor: 'divider',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center'
-      }}>
-        <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
-          {performance ? 'Modifier la performance' : 'Nouvelle performance'}
-        </Typography>
-        <IconButton
-          aria-label="close"
-          onClick={handleClose}
-          sx={{
-            color: (theme) => theme.palette.grey[500],
-          }}
-        >
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
+      <StyledDialogTitle sx={{ '& .MuiTypography-root': { fontWeight: 600 } }}>
+        {performance ? "Modifier la performance" : "Ajouter une performance"}
+      </StyledDialogTitle>
       
       <form onSubmit={handleFormSubmit}>
         <DialogContent sx={{ p: 3 }}>
@@ -375,20 +365,21 @@ const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
           </Box>
         </DialogContent>
         
-        <DialogActions sx={{ 
-          p: 3, 
-          pt: 0,
-          borderTop: '1px solid',
-          borderColor: 'divider',
-          justifyContent: 'space-between',
-          [theme.breakpoints.down('sm')]: {
-            position: 'sticky',
+        <DialogActions
+          sx={{
+            px: 3,
+            py: 2,
+            borderTop: `1px solid ${theme.palette.divider}`,
+            position: fullScreen ? "fixed" : "sticky",
             bottom: 0,
-            backgroundColor: 'background.paper',
-            zIndex: 1,
-            boxShadow: '0 -4px 12px rgba(0, 0, 0, 0.05)'
-          }
-        }}>
+            right: 0,
+            left: 0,
+            backgroundColor: fullScreen
+              ? theme.palette.background.paper
+              : "inherit",
+            zIndex: 10,
+          }}
+        >                          
           <Button 
             onClick={handleClose}
             color="inherit"
