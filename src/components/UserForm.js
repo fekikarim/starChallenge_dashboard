@@ -1,5 +1,95 @@
 import React, { useState, useEffect } from 'react';
-import { TextField, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
+import {
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  TextField,
+  Typography,
+  IconButton,
+  InputAdornment,
+  FormHelperText,
+  Divider,
+  styled,
+  useTheme
+} from '@mui/material';
+import { Close as CloseIcon, Visibility, VisibilityOff } from '@mui/icons-material';
+
+// Custom styled components
+const StyledDialog = styled(Dialog)(({ theme }) => ({
+  '& .MuiDialog-paper': {
+    borderRadius: 12,
+    width: '100%',
+    maxWidth: 500,
+    margin: theme.spacing(2),
+  },
+}));
+
+const StyledDialogTitle = styled(DialogTitle)(({ theme }) => ({
+  margin: 0,
+  padding: theme.spacing(3, 3, 2, 3),
+  backgroundColor: '#036955',
+  color: '#fff',
+  '& .MuiTypography-root': {
+    fontSize: '1.25rem',
+    fontWeight: 600,
+  },
+}));
+
+const CloseButton = styled(IconButton)(({ theme }) => ({
+  position: 'absolute',
+  right: theme.spacing(1),
+  top: theme.spacing(1),
+  color: 'rgba(255, 255, 255, 0.8)',
+  '&:hover': {
+    color: '#fff',
+  },
+}));
+
+const StyledDialogContent = styled(DialogContent)(({ theme }) => ({
+  padding: theme.spacing(3),
+  '& .MuiFormControl-root': {
+    marginBottom: theme.spacing(2),
+  },
+}));
+
+const StyledDialogActions = styled(DialogActions)(({ theme }) => ({
+  padding: theme.spacing(0, 3, 3, 3),
+  justifyContent: 'flex-start',
+  '& > *:not(:last-child)': {
+    marginRight: theme.spacing(1),
+  },
+}));
+
+const SubmitButton = styled(Button)(({ theme }) => ({
+  backgroundColor: '#036955',
+  color: '#fff',
+  textTransform: 'none',
+  fontWeight: 500,
+  padding: '8px 24px',
+  borderRadius: 8,
+  '&:hover': {
+    backgroundColor: '#025546',
+  },
+  '&.Mui-disabled': {
+    backgroundColor: '#e0e0e0',
+  },
+}));
+
+const CancelButton = styled(Button)(({ theme }) => ({
+  color: '#666',
+  textTransform: 'none',
+  padding: '8px 16px',
+  '&:hover': {
+    backgroundColor: 'rgba(0, 0, 0, 0.04)',
+  },
+}));
 
 const UserForm = ({ open, handleClose, handleSubmit, user }) => {
   const [formData, setFormData] = useState({
@@ -90,70 +180,189 @@ const UserForm = ({ open, handleClose, handleSubmit, user }) => {
     }
   };
 
+  const [showPassword, setShowPassword] = useState(false);
+  const theme = useTheme();
+
+  const handleClickShowPassword = () => {
+    setShowPassword(!showPassword);
+  };
+
+  const handleMouseDownPassword = (event) => {
+    event.preventDefault();
+  };
+
   return (
-    <Dialog open={open} onClose={handleClose}>
-      <DialogTitle>{user ? "Modifier l'utilisateur" : 'Ajouter un utilisateur'}</DialogTitle>
+    <StyledDialog 
+      open={open} 
+      onClose={handleClose}
+      aria-labelledby="user-form-dialog-title"
+    >
+      <StyledDialogTitle id="user-form-dialog-title">
+        {user ? "Modifier l'utilisateur" : 'Nouvel utilisateur'}
+        <CloseButton aria-label="fermer" onClick={handleClose}>
+          <CloseIcon />
+        </CloseButton>
+      </StyledDialogTitle>
+      
       <form onSubmit={onSubmit}>
-        <DialogContent>
+        <StyledDialogContent>
           <TextField
             autoFocus
-            margin="dense"
+            margin="normal"
             name="nom"
-            label="Nom"
+            label="Nom complet"
             type="text"
             fullWidth
+            variant="outlined"
             value={formData.nom}
             onChange={handleChange}
             error={!!errors.nom}
-            helperText={errors.nom}
+            helperText={errors.nom || ' '}
             required
+            sx={{ mb: 2 }}
           />
+          
           <TextField
-            margin="dense"
+            margin="normal"
             name="email"
             label="Adresse e-mail"
             type="email"
             fullWidth
+            variant="outlined"
             value={formData.email}
             onChange={handleChange}
             error={!!errors.email}
-            helperText={errors.email}
+            helperText={errors.email || ' '}
             required
+            sx={{ mb: 2 }}
           />
+          
           <TextField
-            margin="dense"
+            margin="normal"
             name="motDePasse"
-            label="Mot de passe"
-            type="password"
+            label={user ? 'Nouveau mot de passe (laisser vide pour ne pas changer)' : 'Mot de passe'}
+            type={showPassword ? 'text' : 'password'}
             fullWidth
+            variant="outlined"
             value={formData.motDePasse}
             onChange={handleChange}
             error={!!errors.motDePasse}
-            helperText={errors.motDePasse}
-            required={!user} // Le mot de passe est requis uniquement pour les nouveaux utilisateurs
+            helperText={errors.motDePasse || 'Le mot de passe doit contenir au moins 8 caractères, une majuscule et un chiffre'}
+            required={!user}
+            sx={{ mb: 2 }}
+            InputProps={{
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton
+                    aria-label="toggle password visibility"
+                    onClick={handleClickShowPassword}
+                    onMouseDown={handleMouseDownPassword}
+                    edge="end"
+                  >
+                    {showPassword ? <VisibilityOff /> : <Visibility />}
+                  </IconButton>
+                </InputAdornment>
+              ),
+            }}
           />
-          <FormControl fullWidth margin="dense" error={!!errors.role}>
-            <InputLabel>Rôle</InputLabel>
+          
+          <FormControl 
+            fullWidth 
+            variant="outlined"
+            margin="normal"
+            error={!!errors.role}
+            sx={{ mb: 2 }}
+          >
+            <InputLabel id="role-label">Rôle *</InputLabel>
             <Select
+              labelId="role-label"
               name="role"
               value={formData.role}
               onChange={handleChange}
+              label="Rôle"
               required
             >
-              <MenuItem value="admin">Administrateur</MenuItem>
-              <MenuItem value="utilisateur">Utilisateur</MenuItem>
-              <MenuItem value="agent">Agent</MenuItem>
-              <MenuItem value="responsableRegionale">ResponsableRegionale</MenuItem>
+              <MenuItem value="admin">
+                <Box display="flex" alignItems="center">
+                  <Box 
+                    sx={{
+                      width: 12,
+                      height: 12,
+                      borderRadius: '50%',
+                      backgroundColor: theme.palette.primary.main,
+                      mr: 1.5,
+                    }}
+                  />
+                  <span>Administrateur</span>
+                </Box>
+              </MenuItem>
+              <MenuItem value="utilisateur">
+                <Box display="flex" alignItems="center">
+                  <Box 
+                    sx={{
+                      width: 12,
+                      height: 12,
+                      borderRadius: '50%',
+                      backgroundColor: theme.palette.success.main,
+                      mr: 1.5,
+                    }}
+                  />
+                  <span>Utilisateur</span>
+                </Box>
+              </MenuItem>
+              <MenuItem value="agent">
+                <Box display="flex" alignItems="center">
+                  <Box 
+                    sx={{
+                      width: 12,
+                      height: 12,
+                      borderRadius: '50%',
+                      backgroundColor: '#acd307',
+                      mr: 1.5,
+                    }}
+                  />
+                  <span>Agent</span>
+                </Box>
+              </MenuItem>
+              <MenuItem value="responsableRegionale">
+                <Box display="flex" alignItems="center">
+                  <Box 
+                    sx={{
+                      width: 12,
+                      height: 12,
+                      borderRadius: '50%',
+                      backgroundColor: theme.palette.warning.main,
+                      mr: 1.5,
+                    }}
+                  />
+                  <span>Responsable Régionale</span>
+                </Box>
+              </MenuItem>
             </Select>
-            {errors.role && <span style={{ color: 'red', fontSize: 12 }}>{errors.role}</span>}
+            {errors.role && (
+              <FormHelperText>{errors.role}</FormHelperText>
+            )}
           </FormControl>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleClose}>Annuler</Button>
-          <Button type="submit" color="primary">Soumettre</Button>
-        </DialogActions>
+          
+          <Divider sx={{ my: 2 }} />
+          
+          <Box sx={{ mt: 2, display: 'flex', justifyContent: 'flex-end' }}>
+            <CancelButton 
+              onClick={handleClose}
+              sx={{ mr: 1 }}
+            >
+              Annuler
+            </CancelButton>
+            <SubmitButton 
+              type="submit"
+              variant="contained"
+            >
+              {user ? 'Mettre à jour' : 'Créer l\'utilisateur'}
+            </SubmitButton>
+          </Box>
+        </StyledDialogContent>
       </form>
-    </Dialog>
+    </StyledDialog>
   );
 };
 

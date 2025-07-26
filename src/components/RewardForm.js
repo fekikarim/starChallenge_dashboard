@@ -1,8 +1,26 @@
 import React, { useState, useEffect } from 'react';
-import { TextField, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
+import {
+  Dialog,
+  DialogContent,
+  DialogActions,
+  Button,
+  TextField,
+  Box,
+  Typography,
+  useTheme,
+  useMediaQuery,
+  IconButton,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem
+} from '@mui/material';
+import { Close as CloseIcon } from '@mui/icons-material';
 import api from '../utils/api';
 
 const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const [formData, setFormData] = useState({
     type: '',
     description: '',
@@ -69,16 +87,43 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
       dateAttribution: new Date(formData.dateAttribution).toISOString(),
       palierId: formData.palierId
     };
-    console.log('[RewardForm] Payload envoyé:', payload);
     handleSubmit(payload);
   };
 
-
   return (
-    <Dialog open={open} onClose={handleClose}>
-      <DialogTitle>{reward ? 'Modifier la Récompense' : 'Ajouter une Récompense'}</DialogTitle>
-      <form onSubmit={onSubmit}>
-        <DialogContent>
+    <Dialog
+      open={open}
+      onClose={handleClose}
+      fullScreen={fullScreen}
+      maxWidth="sm"
+      fullWidth
+      PaperProps={{
+        sx: {
+          borderRadius: fullScreen ? 0 : 3,
+        },
+      }}
+    >
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          pr: 1,
+          pl: 3,
+          pt: 2.5,
+          pb: 1.5,
+          borderBottom: `1px solid ${theme.palette.divider}`,
+        }}
+      >
+        <Typography variant="h6" sx={{ fontWeight: 600 }}>
+          {reward ? 'Modifier la Récompense' : 'Ajouter une Récompense'}
+        </Typography>
+        <IconButton onClick={handleClose} sx={{ ml: 2 }}>
+          <CloseIcon />
+        </IconButton>
+      </Box>
+      <form onSubmit={onSubmit} autoComplete="off">
+        <DialogContent sx={{ pt: 2 }}>
           <TextField
             autoFocus
             margin="dense"
@@ -91,6 +136,7 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
             error={!!errors.type}
             helperText={errors.type}
             required
+            sx={{ mb: 2, borderRadius: 2 }}
           />
           <TextField
             margin="dense"
@@ -105,14 +151,16 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
             error={!!errors.description}
             helperText={errors.description}
             required
+            sx={{ mb: 2, borderRadius: 2 }}
           />
-          <FormControl fullWidth margin="dense" error={!!errors.palierId}>
+          <FormControl fullWidth margin="dense" error={!!errors.palierId} sx={{ mb: 2 }}>
             <InputLabel>Palier</InputLabel>
             <Select
               name="palierId"
               value={formData.palierId}
               onChange={handleChange}
               required
+              label="Palier"
             >
               {tiers.map((tier) => (
                 <MenuItem key={tier.id} value={tier.id}>
@@ -120,7 +168,11 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
                 </MenuItem>
               ))}
             </Select>
-            {errors.palierId && <span style={{ color: 'red', fontSize: 12 }}>{errors.palierId}</span>}
+            {errors.palierId && (
+              <Typography variant="caption" color="error" sx={{ pl: 2 }}>
+                {errors.palierId}
+              </Typography>
+            )}
           </FormControl>
           <TextField
             margin="dense"
@@ -134,11 +186,37 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
             helperText={errors.dateAttribution}
             InputLabelProps={{ shrink: true }}
             required
+            sx={{ borderRadius: 2 }}
           />
         </DialogContent>
-        <DialogActions>
-          <Button onClick={handleClose}>Annuler</Button>
-          <Button type="submit" color="primary">Soumettre</Button>
+        <DialogActions
+          sx={{
+            px: 3,
+            py: 2,
+            borderTop: `1px solid ${theme.palette.divider}`,
+            position: fullScreen ? 'fixed' : 'sticky',
+            bottom: 0,
+            right: 0,
+            left: 0,
+            backgroundColor: fullScreen ? theme.palette.background.paper : 'inherit',
+            zIndex: 10,
+          }}
+        >
+          <Button
+            onClick={handleClose}
+            color="inherit"
+            sx={{ borderRadius: 2, px: 3, fontWeight: 500 }}
+          >
+            Annuler
+          </Button>
+          <Button
+            type="submit"
+            variant="contained"
+            color="primary"
+            sx={{ borderRadius: 2, px: 3, fontWeight: 600 }}
+          >
+            Soumettre
+          </Button>
         </DialogActions>
       </form>
     </Dialog>

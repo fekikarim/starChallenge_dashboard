@@ -1,8 +1,30 @@
 import React, { useState, useEffect } from 'react';
-import { TextField, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
+  TextField,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Box,
+  Typography,
+  InputAdornment,
+  CircularProgress,
+  useTheme,
+  useMediaQuery,
+  IconButton
+} from '@mui/material';
+import { Close as CloseIcon } from '@mui/icons-material';
 import api from '../utils/api';
 
-const StarForm = ({ open, handleClose, handleSubmit, etoiles }) => {
+const StarForm = ({ open, handleClose, handleSubmit, star }) => {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     utilisateurId: '',
     raison: '',
@@ -11,60 +33,76 @@ const StarForm = ({ open, handleClose, handleSubmit, etoiles }) => {
   });
   const [errors, setErrors] = useState({});
   const [users, setUsers] = useState([]);
-  const [challenges, setChallenges] = useState([]);
+  
+  // Format date to YYYY-MM-DD for the date input
+  const formatDate = (dateString) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toISOString().split('T')[0];
+  };
 
   useEffect(() => {
-    const fetchUsers = async () => {
+    const fetchData = async () => {
+      setIsLoading(true);
       try {
-        const response = await api.get('/utilisateurs');
-        setUsers(response.data);
+        const usersRes = await api.get('/utilisateurs');
+        setUsers(usersRes.data);
       } catch (error) {
-        console.error('Erreur lors de la récupération des utilisateurs :', error);
+        console.error('Erreur lors du chargement des données :', error);
+      } finally {
+        setIsLoading(false);
       }
     };
-    const fetchChallenges = async () => {
-      try {
-        const response = await api.get('/challenges');
-        setChallenges(response.data);
-      } catch (error) {
-        console.error('Erreur lors de la récupération des challenges :', error);
-      }
-    };
-    fetchUsers();
-    fetchChallenges();
-  }, []);
+    
+    if (open) {
+      fetchData();
+    }
+  }, [open]);
 
   useEffect(() => {
-    if (etoiles) {
+    if (star) {
       setFormData({
-        utilisateurId: etoiles.utilisateurId || '',
-        raison: etoiles.raison || '',
-        total: etoiles.total || '',
-        dateAttribution: etoiles.dateAttribution ? new Date(etoiles.dateAttribution).toISOString().split('T')[0] : '',
+        utilisateurId: star.utilisateurId || '',
+        raison: star.raison || '',
+        total: star.total || '',
+        dateAttribution: formatDate(star.dateAttribution),
       });
     } else {
       setFormData({
         utilisateurId: '',
         raison: '',
         total: '',
-        dateAttribution: '',
+        dateAttribution: formatDate(new Date()),
       });
     }
     setErrors({});
-  }, [etoiles]);
+  }, [star, open]);
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    setErrors({ ...errors, [e.target.name]: '' });
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: name === 'total' ? (value === '' ? '' : parseInt(value, 10) || '') : value
+    }));
+    
+    // Clear error when user starts typing
+    if (errors[name]) {
+      setErrors(prev => ({
+        ...prev,
+        [name]: ''
+      }));
+    }
   };
 
-  // Validation avancée
   const validate = () => {
     const newErrors = {};
-    if (!formData.utilisateurId) newErrors.utilisateurId = 'Utilisateur requis';
-    if (!formData.raison) newErrors.raison = 'Raison requise';
-    if (!formData.total || isNaN(formData.total) || Number(formData.total) <= 0) newErrors.total = 'Total numérique positif requis';
-    if (!formData.dateAttribution) newErrors.dateAttribution = 'Date requise';
+    if (!formData.utilisateurId.trim()) newErrors.utilisateurId = 'Sélectionnez un utilisateur';
+    if (!formData.raison.trim()) newErrors.raison = 'La raison est requise';
+    if (formData.total === '' || isNaN(formData.total) || formData.total <= 0) {
+      newErrors.total = 'Veuillez entrer un nombre positif';
+    }
+    if (!formData.dateAttribution) newErrors.dateAttribution = 'La date est requise';
+    
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -72,81 +110,199 @@ const StarForm = ({ open, handleClose, handleSubmit, etoiles }) => {
   const onSubmit = (e) => {
     e.preventDefault();
     if (!validate()) return;
+    
     const payload = {
-      id: etoiles && etoiles.id ? etoiles.id : `ETOILE_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+      id: star?.id || `ETOILE_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
       total: parseInt(formData.total, 10),
       dateAttribution: new Date(formData.dateAttribution).toISOString(),
-      raison: formData.raison,
+      raison: formData.raison.trim(),
       utilisateurId: formData.utilisateurId
     };
+    
     console.log('[StarForm] Payload envoyé:', payload);
     handleSubmit(payload);
   };
 
 
   return (
-    <Dialog open={open} onClose={handleClose}>
-      <DialogTitle>{etoiles ? "Modifier l'Étoile" : 'Ajouter une Étoile'}</DialogTitle>
+    <Dialog 
+      open={open} 
+      onClose={handleClose}
+      fullWidth
+      maxWidth="sm"
+      fullScreen={isMobile}
+      PaperProps={{
+        sx: {
+          borderRadius: 2,
+          [theme.breakpoints.down('sm')]: {
+            m: 1,
+            width: '100%',
+            maxWidth: '100%',
+            height: '100%',
+            maxHeight: '100%',
+            borderRadius: 0,
+          },
+        },
+      }}
+    >
+      <DialogTitle sx={{ 
+        m: 0, 
+        p: 3,
+        borderBottom: '1px solid',
+        borderColor: 'divider',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center'
+      }}>
+        <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
+          {star ? "Modifier l'étoile" : 'Nouvelle étoile'}
+        </Typography>
+        <IconButton
+          aria-label="close"
+          onClick={handleClose}
+          sx={{
+            color: (theme) => theme.palette.grey[500],
+          }}
+        >
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
+      
       <form onSubmit={onSubmit}>
-        <DialogContent>
-          <FormControl fullWidth margin="dense" error={!!errors.utilisateurId}>
-            <InputLabel>Utilisateur</InputLabel>
-            <Select
-              name="utilisateurId"
-              value={formData.utilisateurId}
-              onChange={handleChange}
-              required
-            >
-              {users.map((user) => (
-                <MenuItem key={user.id} value={user.id}>
-                  {user.nom}
-                </MenuItem>
-              ))}
-            </Select>
-            {errors.utilisateurId && <span style={{ color: 'red', fontSize: 12 }}>{errors.utilisateurId}</span>}
-          </FormControl>
-          
-          <TextField
-            margin="dense"
-            name="raison"
-            label="Raison"
-            type="text"
-            fullWidth
-            value={formData.raison}
-            onChange={handleChange}
-            error={!!errors.raison}
-            helperText={errors.raison}
-            required
-          />
-          <TextField
-            margin="dense"
-            name="total"
-            label="Total"
-            type="number"
-            fullWidth
-            value={formData.total}
-            onChange={handleChange}
-            error={!!errors.total}
-            helperText={errors.total}
-            required
-          />
-          <TextField
-            margin="dense"
-            name="dateAttribution"
-            label="Date d'attribution"
-            type="date"
-            fullWidth
-            value={formData.dateAttribution}
-            onChange={handleChange}
-            error={!!errors.dateAttribution}
-            helperText={errors.dateAttribution}
-            InputLabelProps={{ shrink: true }}
-            required
-          />
+        <DialogContent sx={{ p: 3 }}>
+          {isLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+              <CircularProgress />
+            </Box>
+          ) : (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <FormControl fullWidth error={!!errors.utilisateurId}>
+                <InputLabel id="user-select-label">Utilisateur</InputLabel>
+                <Select
+                  labelId="user-select-label"
+                  name="utilisateurId"
+                  value={formData.utilisateurId}
+                  onChange={handleChange}
+                  label="Utilisateur"
+                  sx={{
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                    },
+                  }}
+                >
+                  {users.map((user) => (
+                    <MenuItem key={user.id} value={user.id}>
+                      {user.nom}
+                    </MenuItem>
+                  ))}
+                </Select>
+                {errors.utilisateurId && (
+                  <Typography variant="caption" color="error" sx={{ mt: 1, display: 'block' }}>
+                    {errors.utilisateurId}
+                  </Typography>
+                )}
+              </FormControl>
+              
+              <TextField
+                name="raison"
+                label="Raison"
+                type="text"
+                fullWidth
+                variant="outlined"
+                value={formData.raison}
+                onChange={handleChange}
+                error={!!errors.raison}
+                helperText={errors.raison || ' '}
+                required
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                  },
+                }}
+              />
+
+              <TextField
+                name="total"
+                label="Nombre d'étoiles"
+                type="number"
+                fullWidth
+                variant="outlined"
+                value={formData.total}
+                onChange={handleChange}
+                error={!!errors.total}
+                helperText={errors.total || 'Entrez un nombre positif'}
+                required
+                inputProps={{
+                  min: '1',
+                  step: '1',
+                }}
+                InputProps={{
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <Typography variant="body2" color="text.secondary">
+                        étoile(s)
+                      </Typography>
+                    </InputAdornment>
+                  ),
+                }}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                  },
+                }}
+              />
+
+              <TextField
+                name="dateAttribution"
+                label="Date d'attribution"
+                type="date"
+                fullWidth
+                variant="outlined"
+                value={formData.dateAttribution}
+                onChange={handleChange}
+                error={!!errors.dateAttribution}
+                helperText={errors.dateAttribution || ' '}
+                InputLabelProps={{
+                  shrink: true,
+                }}
+                required
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                  },
+                }}
+              />
+            </Box>
+          )}
         </DialogContent>
-        <DialogActions>
-          <Button onClick={handleClose}>Annuler</Button>
-          <Button type="submit" color="primary">Soumettre</Button>
+        <DialogActions sx={{ p: 3, pt: 0 }}>
+          <Button 
+            onClick={handleClose}
+            sx={{
+              textTransform: 'none',
+              px: 3,
+              py: 1,
+              borderRadius: 2,
+            }}
+          >
+            Annuler
+          </Button>
+          <Button 
+            type="submit" 
+            variant="contained"
+            sx={{
+              textTransform: 'none',
+              px: 3,
+              py: 1,
+              borderRadius: 2,
+              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.1)',
+              '&:hover': {
+                boxShadow: '0 6px 16px rgba(0, 0, 0, 0.15)',
+              }
+            }}
+          >
+            {star ? 'Mettre à jour' : 'Ajouter'}
+          </Button>
         </DialogActions>
       </form>
     </Dialog>

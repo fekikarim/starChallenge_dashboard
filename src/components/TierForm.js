@@ -1,7 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { TextField, Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
+  TextField,
+  Box,
+  Typography,
+  useTheme,
+  useMediaQuery,
+  IconButton
+} from '@mui/material';
+import { Close as CloseIcon } from '@mui/icons-material';
 
 const TierForm = ({ open, handleClose, handleSubmit, tier }) => {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [formData, setFormData] = useState({
     nom: '',
     etoilesMin: '',
@@ -24,7 +39,7 @@ const TierForm = ({ open, handleClose, handleSubmit, tier }) => {
       });
     }
     setErrors({});
-  }, [tier]);
+  }, [tier, open]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -56,51 +71,135 @@ const TierForm = ({ open, handleClose, handleSubmit, tier }) => {
 
 
   return (
-    <Dialog open={open} onClose={handleClose}>
-      <DialogTitle>{tier ? 'Modifier le Palier' : 'Ajouter un Palier'}</DialogTitle>
+    <Dialog
+      open={open}
+      onClose={handleClose}
+      fullWidth
+      maxWidth="sm"
+      fullScreen={isMobile}
+      PaperProps={{
+        sx: {
+          borderRadius: 2,
+          [theme.breakpoints.down('sm')]: {
+            m: 1,
+            width: '100%',
+            maxWidth: '100%',
+            height: '100%',
+            maxHeight: '100%',
+            borderRadius: 0,
+          },
+        },
+      }}
+    >
+      <DialogTitle sx={{ 
+        m: 0, 
+        p: 3,
+        borderBottom: '1px solid',
+        borderColor: 'divider',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center'
+      }}>
+        <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
+          {tier ? 'Modifier le Palier' : 'Nouveau Palier'}
+        </Typography>
+        <IconButton
+          aria-label="close"
+          onClick={handleClose}
+          sx={{
+            color: (theme) => theme.palette.grey[500],
+          }}
+        >
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
       <form onSubmit={onSubmit}>
-        <DialogContent>
-          <TextField
-            autoFocus
-            margin="dense"
-            name="nom"
-            label="Nom"
-            type="text"
-            fullWidth
-            value={formData.nom}
-            onChange={handleChange}
-            error={!!errors.nom}
-            helperText={errors.nom}
-            required
-          />
-          <TextField
-            margin="dense"
-            name="etoilesMin"
-            label="Étoiles minimales"
-            type="number"
-            fullWidth
-            value={formData.etoilesMin}
-            onChange={handleChange}
-            error={!!errors.etoilesMin}
-            helperText={errors.etoilesMin}
-            required
-          />
-          <TextField
-            margin="dense"
-            name="description"
-            label="Description"
-            type="text"
-            fullWidth
-            value={formData.description}
-            onChange={handleChange}
-            error={!!errors.description}
-            helperText={errors.description}
-            required
-          />
+        <DialogContent sx={{ p: 3 }}>
+          <Box display="flex" flexDirection="column" gap={2}>
+            <TextField
+              name="nom"
+              label="Nom"
+              type="text"
+              fullWidth
+              variant="outlined"
+              value={formData.nom}
+              onChange={handleChange}
+              error={!!errors.nom}
+              helperText={errors.nom || 'Le nom du palier'}
+              required
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+            />
+            <TextField
+              name="etoilesMin"
+              label="Étoiles minimales"
+              type="number"
+              fullWidth
+              variant="outlined"
+              value={formData.etoilesMin}
+              onChange={handleChange}
+              error={!!errors.etoilesMin}
+              helperText={errors.etoilesMin || 'Nombre d\'étoiles requis pour ce palier'}
+              required
+              inputProps={{ min: '1', step: '1' }}
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+            />
+            <TextField
+              name="description"
+              label="Description"
+              type="text"
+              fullWidth
+              variant="outlined"
+              value={formData.description}
+              onChange={handleChange}
+              error={!!errors.description}
+              helperText={errors.description || 'Description du palier'}
+              required
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+            />
+          </Box>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={handleClose}>Annuler</Button>
-          <Button type="submit" color="primary">Soumettre</Button>
+        <DialogActions sx={{ 
+          p: 3, 
+          pt: 0,
+          borderTop: '1px solid',
+          borderColor: 'divider',
+          justifyContent: 'space-between',
+          [theme.breakpoints.down('sm')]: {
+            position: 'sticky',
+            bottom: 0,
+            backgroundColor: 'background.paper',
+            zIndex: 1,
+            boxShadow: '0 -4px 12px rgba(0, 0, 0, 0.05)'
+          }
+        }}>
+          <Button 
+            onClick={handleClose}
+            color="inherit"
+            sx={{
+              textTransform: 'none',
+              borderRadius: 2,
+              px: 3,
+              py: 1,
+              fontWeight: 500,
+            }}
+          >
+            Annuler
+          </Button>
+          <Button 
+            type="submit" 
+            variant="contained"
+            color="primary"
+            sx={{
+              textTransform: 'none',
+              borderRadius: 2,
+              px: 3,
+              py: 1,
+              fontWeight: 600,
+              minWidth: 120,
+            }}
+          >
+            {tier ? 'Mettre à jour' : 'Créer le palier'}
+          </Button>
         </DialogActions>
       </form>
     </Dialog>

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no" />
     <meta name="theme-color" content="#000000" />
     <meta
       name="description"
@@ -39,5 +39,40 @@
       To begin the development, run `npm start` or `yarn start`.
       To create a production bundle, use `npm run build` or `yarn build`.
     -->
+    <script src="https://unpkg.com/wicg-inert@latest/dist/inert.min.js"></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', () => {
+        const root = document.getElementById('root');
+    
+        const observer = new MutationObserver(() => {
+          const modals = document.querySelectorAll('[role="dialog"], [role="menu"]');
+          const hasOpenModal = Array.from(modals).some(modal => {
+            const style = window.getComputedStyle(modal);
+            return style.display !== 'none' && !modal.hasAttribute('aria-hidden');
+          });
+    
+          if (hasOpenModal) {
+            // Supprimer le focus des éléments visibles dans root
+            if (root.contains(document.activeElement)) {
+              document.activeElement.blur();
+            }
+    
+            // Appliquer inert et supprimer aria-hidden
+            root.inert = true;
+            root.removeAttribute('aria-hidden');
+          } else {
+            root.inert = false;
+            root.removeAttribute('aria-hidden');
+          }
+        });
+    
+        observer.observe(document.body, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['style', 'aria-hidden']
+        });
+      });
+    </script>
   </body>
 </html>

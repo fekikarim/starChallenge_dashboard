@@ -1,5 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { ThemeProvider as StyledThemeProvider } from '@emotion/react';
+import { ThemeProvider as AppThemeProvider, useTheme } from './context/ThemeContext';
+import { lightTheme, darkTheme } from './theme';
+
 import AuthProvider from './auth/authProvider';
 import PrivateRoute from './auth/PrivateRoute';
 import Login from './pages/Login';
@@ -14,32 +20,49 @@ import Performances from './pages/Performances';
 import Stars from './pages/Stars';
 import Tiers from './pages/Tiers';
 import Rewards from './pages/Rewards';
-// Import other pages here
+
+// Use the centralized theme configuration
+const getTheme = (darkMode) => darkMode ? darkTheme : lightTheme;
 
 function App() {
   return (
-    <AuthProvider>
-      <Router>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route element={<PrivateRoute />}>
-            <Route element={<Layout />}>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/utilisateurs" element={<Users />} />
-              <Route path="/challenges" element={<Challenges />} />
-              <Route path="/criteres" element={<Criteria />} />
-              <Route path="/participants" element={<Participants />} />
-              <Route path="/gagnants" element={<Winners />} />
-              <Route path="/performances" element={<Performances />} />
-              <Route path="/etoiles" element={<Stars />} />
-              <Route path="/paliers" element={<Tiers />} />
-              <Route path="/recompenses" element={<Rewards />} />
-              {/* Add other routes here */}
-            </Route>
-          </Route>
-        </Routes>
-      </Router>
-    </AuthProvider>
+    <AppThemeProvider>
+      <AppContent />
+    </AppThemeProvider>
+  );
+}
+
+function AppContent() {
+  const { darkMode } = useTheme();
+  const theme = useMemo(() => getTheme(darkMode), [darkMode]);
+  
+  return (
+    <MuiThemeProvider theme={theme}>
+      <StyledThemeProvider theme={theme}>
+        <CssBaseline />
+        <AuthProvider>
+          <Router>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route element={<PrivateRoute />}>
+                <Route element={<Layout />}>
+                  <Route path="/" element={<Dashboard />} />
+                  <Route path="/utilisateurs" element={<Users />} />
+                  <Route path="/challenges" element={<Challenges />} />
+                  <Route path="/criteres" element={<Criteria />} />
+                  <Route path="/participants" element={<Participants />} />
+                  <Route path="/gagnants" element={<Winners />} />
+                  <Route path="/performances" element={<Performances />} />
+                  <Route path="/etoiles" element={<Stars />} />
+                  <Route path="/paliers" element={<Tiers />} />
+                  <Route path="/recompenses" element={<Rewards />} />
+                </Route>
+              </Route>
+            </Routes>
+          </Router>
+        </AuthProvider>
+      </StyledThemeProvider>
+    </MuiThemeProvider>
   );
 }
 

@@ -1,8 +1,30 @@
 import React, { useState, useEffect } from 'react';
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, Select, MenuItem, TextField } from '@mui/material';
+import { 
+  Box, 
+  Button, 
+  CircularProgress, 
+  Dialog, 
+  DialogActions, 
+  DialogContent, 
+  DialogTitle, 
+  FormControl, 
+  FormHelperText, 
+  InputLabel, 
+  MenuItem, 
+  Select, 
+  IconButton
+} from '@mui/material';
+import { 
+  Close as CloseIcon,
+  Save as SaveIcon,
+  Person as PersonIcon,
+  EmojiEvents,
+  EmojiEvents as ChallengeIcon
+} from '@mui/icons-material';
 import api from '../utils/api';
 
 const WinnerForm = ({ open, handleClose, handleSubmit, winner }) => {
+  const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     utilisateurId: '',
     challengeId: '',
@@ -11,37 +33,30 @@ const WinnerForm = ({ open, handleClose, handleSubmit, winner }) => {
   const [errors, setErrors] = useState({});
   const [users, setUsers] = useState([]);
   const [challenges, setChallenges] = useState([]);
-  const [rewards, setRewards] = useState([]);
+  const [loadingData, setLoadingData] = useState(true);
 
   useEffect(() => {
-    const fetchUsers = async () => {
+    const fetchData = async () => {
+      setLoadingData(true);
       try {
-        const response = await api.get('/utilisateurs');
-        setUsers(response.data);
+        const [usersRes, challengesRes] = await Promise.all([
+          api.get('/utilisateurs'),
+          api.get('/challenges')
+        ]);
+        
+        setUsers(usersRes.data);
+        setChallenges(challengesRes.data);
       } catch (error) {
-        console.error('Erreur lors de la récupération des utilisateurs :', error);
+        console.error('Erreur lors du chargement des données :', error);
+      } finally {
+        setLoadingData(false);
       }
     };
-    const fetchChallenges = async () => {
-      try {
-        const response = await api.get('/challenges');
-        setChallenges(response.data);
-      } catch (error) {
-        console.error('Erreur lors de la récupération des challenges :', error);
-      }
-    };
-    const fetchRewards = async () => {
-      try {
-        const response = await api.get('/recompenses');
-        setRewards(response.data);
-      } catch (error) {
-        console.error('Erreur lors de la récupération des récompenses :', error);
-      }
-    };
-    fetchUsers();
-    fetchChallenges();
-    fetchRewards();
-  }, []);
+
+    if (open) {
+      fetchData();
+    }
+  }, [open]);
 
   useEffect(() => {
     if (winner) {
@@ -75,74 +90,242 @@ const WinnerForm = ({ open, handleClose, handleSubmit, winner }) => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
-    // Générer un id unique si création
-    let payload = {
-      id: winner && winner.id ? winner.id : `GAGN_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
-      utilisateurId: formData.utilisateurId,
-      challengeId: formData.challengeId,
-      classement: parseInt(formData.classement, 10)
-    };
-    console.log('[WinnerForm] Payload envoyé:', payload);
-    handleSubmit(payload);
+    
+    setLoading(true);
+    try {
+      const payload = {
+        id: winner?.id || `GAGN_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+        utilisateurId: formData.utilisateurId,
+        challengeId: formData.challengeId,
+        classement: parseInt(formData.classement, 10)
+      };
+      
+      await handleSubmit(payload);
+    } catch (error) {
+      console.error('Erreur lors de la soumission du formulaire :', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
+  const getRankingColor = (rank) => {
+    switch(rank) {
+      case 1: return '#FFD700';
+      case 2: return '#C0C0C0';
+      case 3: return '#CD7F32';
+      default: return '#e0e0e0';
+    }
+  };
 
   return (
-    <Dialog open={open} onClose={handleClose}>
-      <DialogTitle>{winner ? 'Modifier le Gagnant' : 'Ajouter un Gagnant'}</DialogTitle>
+    <Dialog open={open} onClose={!loading ? handleClose : null}>
+      <DialogTitle>
+        <Box display="flex" alignItems="center">
+          <EmojiEvents />
+          {winner ? 'Modifier le gagnant' : 'Ajouter un gagnant'}
+        </Box>
+        <IconButton 
+          edge="end" 
+          onClick={handleClose} 
+          disabled={loading}
+          aria-label="fermer"
+          size="small"
+          sx={{
+            color: 'text.secondary',
+            '&:hover': {
+              backgroundColor: 'action.hover',
+              color: 'text.primary',
+            },
+          }}
+        />
+      </DialogTitle>
+      
       <form onSubmit={onSubmit}>
         <DialogContent>
-          <FormControl fullWidth margin="dense" error={!!errors.utilisateurId}>
-            <InputLabel>Utilisateur</InputLabel>
-            <Select
-              name="utilisateurId"
-              value={formData.utilisateurId}
-              onChange={handleChange}
-              required
-            >
-              {users.map((user) => (
-                <MenuItem key={user.id} value={user.id}>
-                  {user.nom}
-                </MenuItem>
-              ))}
-            </Select>
-            {errors.utilisateurId && <span style={{ color: 'red', fontSize: 12 }}>{errors.utilisateurId}</span>}
-          </FormControl>
-          <FormControl fullWidth margin="dense" error={!!errors.challengeId}>
-            <InputLabel>Challenge</InputLabel>
-            <Select
-              name="challengeId"
-              value={formData.challengeId}
-              onChange={handleChange}
-              required
-            >
-              {challenges.map((challenge) => (
-                <MenuItem key={challenge.id} value={challenge.id}>
-                  {challenge.nom}
-                </MenuItem>
-              ))}
-            </Select>
-            {errors.challengeId && <span style={{ color: 'red', fontSize: 12 }}>{errors.challengeId}</span>}
-          </FormControl>
-          <TextField
-            margin="dense"
-            name="classement"
-            label="Classement"
-            type="number"
-            fullWidth
-            value={formData.classement}
-            onChange={handleChange}
-            error={!!errors.classement}
-            helperText={errors.classement}
-            required
-          />
+          {loadingData ? (
+            <Box display="flex" justifyContent="center" my={4}>
+              <CircularProgress size={32} />
+            </Box>
+          ) : (
+            <>
+              <FormControl 
+                fullWidth 
+                variant="outlined" 
+                error={!!errors.utilisateurId}
+                sx={{ mb: 3 }}
+              >
+                <InputLabel id="utilisateur-label">
+                  Utilisateur *
+                </InputLabel>
+                <Select
+                  labelId="utilisateur-label"
+                  name="utilisateurId"
+                  value={formData.utilisateurId}
+                  onChange={handleChange}
+                  label="Utilisateur *"
+                  MenuProps={{
+                    PaperProps: {
+                      style: {
+                        maxHeight: 300,
+                      },
+                    },
+                  }}
+                >
+                  {users.map((user) => (
+                    <MenuItem 
+                      key={user.id} 
+                      value={user.id}
+                    >
+                      <PersonIcon fontSize="small" />
+                      <Box>
+                        <Box fontWeight={500}>
+                          {user.nom}
+                        </Box>
+                        <Box fontSize="0.8rem" color="text.secondary">
+                          {user.email}
+                        </Box>
+                      </Box>
+                    </MenuItem>
+                  ))}
+                </Select>
+                {errors.utilisateurId && (
+                  <FormHelperText>{errors.utilisateurId}</FormHelperText>
+                )}
+              </FormControl>
+
+              <FormControl 
+                fullWidth 
+                variant="outlined" 
+                error={!!errors.challengeId}
+                sx={{ mb: 3 }}
+              >
+                <InputLabel id="challenge-label">
+                  Challenge *
+                </InputLabel>
+                <Select
+                  labelId="challenge-label"
+                  name="challengeId"
+                  value={formData.challengeId}
+                  onChange={handleChange}
+                  label="Challenge *"
+                  MenuProps={{
+                    PaperProps: {
+                      style: {
+                        maxHeight: 300,
+                      },
+                    },
+                  }}
+                >
+                  {challenges.map((challenge) => (
+                    <MenuItem key={challenge.id} value={challenge.id}>
+                      <ChallengeIcon fontSize="small" />
+                      <Box>
+                        <Box fontWeight={500}>
+                          {challenge.titre}
+                        </Box>
+                        <Box fontSize="0.8rem" color="text.secondary">
+                          {new Date(challenge.dateDebut).toLocaleDateString()} - {new Date(challenge.dateFin).toLocaleDateString()}
+                        </Box>
+                      </Box>
+                    </MenuItem>
+                  ))}
+                </Select>
+                {errors.challengeId && (
+                  <FormHelperText>{errors.challengeId}</FormHelperText>
+                )}
+              </FormControl>
+
+              <FormControl 
+                fullWidth 
+                variant="outlined" 
+                error={!!errors.classement}
+              >
+                <InputLabel id="classement-label">
+                  Classement *
+                </InputLabel>
+                <Select
+                  labelId="classement-label"
+                  name="classement"
+                  value={formData.classement}
+                  onChange={handleChange}
+                  label="Classement *"
+                  renderValue={(value) => (
+                    <Box display="flex" alignItems="center">
+                      <Box 
+                        sx={{
+                          width: 16,
+                          height: 16,
+                          borderRadius: '50%',
+                          backgroundColor: getRankingColor(parseInt(value)),
+                          mr: 1.5,
+                          border: '1px solid rgba(0,0,0,0.1)',
+                        }}
+                      />
+                      {`${value}${value === '1' ? 'er' : 'ème'} place`}
+                    </Box>
+                  )}
+                >
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
+                    <MenuItem key={num} value={num}>
+                      <Box display="flex" alignItems="center">
+                        <Box 
+                          sx={{
+                            width: 16,
+                            height: 16,
+                            borderRadius: '50%',
+                            backgroundColor: getRankingColor(num),
+                            mr: 1.5,
+                            border: '1px solid rgba(0,0,0,0.1)',
+                          }}
+                        />
+                        {`${num}${num === 1 ? 'er' : 'ème'} place`}
+                      </Box>
+                    </MenuItem>
+                  ))}
+                </Select>
+                {errors.classement && (
+                  <FormHelperText>{errors.classement}</FormHelperText>
+                )}
+              </FormControl>
+            </>
+          )}
         </DialogContent>
+        
         <DialogActions>
-          <Button onClick={handleClose}>Annuler</Button>
-          <Button type="submit" color="primary">Soumettre</Button>
+          <Button 
+            onClick={handleClose} 
+            disabled={loading}
+            variant="outlined"
+            startIcon={<CloseIcon fontSize="small" />}
+            sx={{
+              borderColor: 'divider',
+              color: 'text.secondary',
+              '&:hover': {
+                borderColor: 'text.secondary',
+                backgroundColor: 'transparent',
+              },
+            }}
+          >
+            Annuler
+          </Button>
+          <Button 
+            type="submit" 
+            variant="contained" 
+            color="primary"
+            disabled={loading}
+            startIcon={loading ? <CircularProgress size={16} color="inherit" /> : <SaveIcon fontSize="small" />}
+            sx={{
+              '&.Mui-disabled': {
+                backgroundColor: 'action.disabledBackground',
+                color: 'action.disabled',
+              },
+            }}
+          >
+            {winner ? 'Enregistrer les modifications' : 'Ajouter le gagnant'}
+          </Button>
         </DialogActions>
       </form>
     </Dialog>
