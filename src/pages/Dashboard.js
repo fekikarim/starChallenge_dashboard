@@ -1,17 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { useTheme } from '@mui/material/styles';
-import { AuthContext } from '../auth/authProvider';
 import {
   Box,
-  Card,
-  CardContent,
   Container,
   Grid,
   Paper,
   Typography,
   CircularProgress,
-  Divider,
-  Chip
+  Tabs,
+  Tab
 } from '@mui/material';
 import {
   BarChart,
@@ -25,11 +21,12 @@ import {
   PieChart,
   Pie,
   Cell,
-  AreaChart,
-  Area
+  LineChart,
+  Line
 } from 'recharts';
-import api from '../utils/api';
-import styled from '@emotion/styled';
+import { styled } from '@mui/material/styles';
+import StatisticsCard from '../components/StatisticsCard';
+import statisticsService from '../services/statisticsService';
 
 // Custom styled components
 const StyledContainer = styled(Container)(({ theme }) => ({
@@ -54,67 +51,185 @@ const PageTitle = styled(Typography)(({ theme }) => ({
   },
 }));
 
-const StatCard = styled(Card)(({ theme }) => ({
-  height: '100%',
-  display: 'flex',
-  flexDirection: 'column',
-  borderRadius: 12,
-  boxShadow: '0 4px 20px 0 rgba(0,0,0,0.05)',
-  transition: 'transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out',
-  '&:hover': {
-    transform: 'translateY(-5px)',
-    boxShadow: '0 8px 25px 0 rgba(0,0,0,0.1)',
-  },
-}));
-
-const StatCardContent = styled(CardContent)(({ theme }) => ({
-  padding: theme.spacing(3),
-  flexGrow: 1,
-  display: 'flex',
-  flexDirection: 'column',
-}));
-
 const ChartContainer = styled(Paper)(({ theme }) => ({
   padding: theme.spacing(3),
   height: '100%',
   borderRadius: 12,
   boxShadow: '0 4px 20px 0 rgba(0,0,0,0.05)',
   backgroundColor: theme.palette.background.paper,
+  marginBottom: theme.spacing(3),
 }));
 
+// Color palette for charts
+const CHART_COLORS = [
+  '#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'
+];
+
 const Dashboard = () => {
-  const { user } = React.useContext(AuthContext);
-  const theme = useTheme();
   const [loading, setLoading] = useState(true);
+  const [tabValue, setTabValue] = useState(0);
   const [error, setError] = useState(null);
   const [stats, setStats] = useState({
-    users: [],
+    overview: {
+      totalUsers: 0,
+      totalChallenges: 0,
+      totalPerformances: 0,
+      totalRewards: 0,
+      userGrowth: 0,
+      challengeGrowth: 0,
+      performanceGrowth: 0,
+      rewardGrowth: 0
+    },
     challenges: [],
-    performances: [],
-    rewards: []
+    performances: {
+      weeklyTrend: [],
+      topPerformers: [],
+      scoreDistribution: []
+    },
+    rewards: {
+      byType: [],
+      monthlyTrend: []
+    }
   });
+
+  const handleTabChange = (event, newValue) => {
+    setTabValue(newValue);
+  };
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const [usersRes, challengesRes, performancesRes, rewardsRes] = await Promise.all([
-          api.get('/utilisateurs'),
-          api.get('/challenges'),
-          api.get('/performances'),
-          api.get('/recompenses')
-        ]);
+        
+        // Initialize with default/fallback data
+        const defaultData = {
+          overview: {
+            totalUsers: 0,
+            totalChallenges: 0,
+            totalPerformances: 0,
+            totalRewards: 0,
+            userGrowth: 0,
+            challengeGrowth: 0,
+            performanceGrowth: 0,
+            rewardGrowth: 0
+          },
+          challenges: [
+            { name: 'Challenge 1', participants: 0, winners: 0 },
+            { name: 'Challenge 2', participants: 0, winners: 0 }
+          ],
+          performances: {
+            weeklyTrend: Array(7).fill(0).map((_, i) => ({
+              week: `Week ${i + 1}`,
+              value: 0
+            })),
+            topPerformers: [
+              { name: 'User 1', score: 0 },
+              { name: 'User 2', score: 0 },
+              { name: 'User 3', score: 0 }
+            ],
+            scoreDistribution: [
+              { range: '0-20', value: 0 },
+              { range: '21-40', value: 0 },
+              { range: '41-60', value: 0 },
+              { range: '61-80', value: 0 },
+              { range: '81-100', value: 0 }
+            ]
+          },
+          rewards: {
+            byType: [
+              { type: 'Bronze', count: 0 },
+              { type: 'Silver', count: 0 },
+              { type: 'Gold', count: 0 }
+            ],
+            monthlyTrend: Array(6).fill(0).map((_, i) => ({
+              month: new Date(0, new Date().getMonth() - 5 + i).toLocaleString('default', { month: 'short' }),
+              count: 0
+            }))
+          }
+        };
 
-        setStats({
-          users: usersRes.data || [],
-          challenges: challengesRes.data || [],
-          performances: performancesRes.data || [],
-          rewards: rewardsRes.data || []
-        });
-        setError(null);
+        try {
+          // Log the JWT token for debugging
+          const token = localStorage.getItem('jwt_token');
+          console.log('JWT Token:', token ? 'Present' : 'Missing');
+          
+          // Try to fetch data from the API
+          const [overview, challenges, performances, rewards] = await Promise.all([
+            statisticsService.getOverview()
+              .then(res => {
+                console.log('Overview response:', res);
+                return res;
+              })
+              .catch(err => {
+                console.error('Error fetching overview:', err);
+                return { data: defaultData.overview };
+              }),
+              
+            statisticsService.getChallengesStats()
+              .then(res => {
+                console.log('Challenges response:', res);
+                return res;
+              })
+              .catch(err => {
+                console.error('Error fetching challenges:', err);
+                return { data: defaultData.challenges };
+              }),
+              
+            statisticsService.getPerformancesStats()
+              .then(res => {
+                console.log('Performances response:', res);
+                return res;
+              })
+              .catch(err => {
+                console.error('Error fetching performances:', err);
+                return { data: defaultData.performances };
+              }),
+              
+            statisticsService.getRewardsStats()
+              .then(res => {
+                console.log('Rewards response:', res);
+                return res;
+              })
+              .catch(err => {
+                console.error('Error fetching rewards:', err);
+                return { data: defaultData.rewards };
+              })
+          ]);
+
+          // Log the processed data before setting state
+          console.log('Processed data:', {
+            overview: overview?.data || overview || defaultData.overview,
+            challenges: Array.isArray(challenges?.data) ? challenges.data : 
+                       (Array.isArray(challenges) ? challenges : defaultData.challenges),
+            performances: performances?.data || performances || defaultData.performances,
+            rewards: rewards?.data || rewards || defaultData.rewards
+          });
+
+          setStats({
+            overview: overview?.data || overview || defaultData.overview,
+            challenges: Array.isArray(challenges?.data) ? challenges.data : 
+                       (Array.isArray(challenges) ? challenges : defaultData.challenges),
+            performances: performances?.data || performances || defaultData.performances,
+            rewards: rewards?.data || rewards || defaultData.rewards
+          });
+          
+          // Show a warning if we're using fallback data
+          const hasError = !overview || !challenges || !performances || !rewards;
+          if (hasError) {
+            const errorMsg = 'Some data could not be loaded. Displaying sample data instead.';
+            console.warn(errorMsg);
+            setError(errorMsg);
+          } else {
+            setError(null);
+          }
+        } catch (err) {
+          console.warn('Using fallback data due to API error:', err);
+          setStats(defaultData);
+          setError('Could not connect to the statistics service. Displaying sample data instead.');
+        }
       } catch (err) {
-        console.error('Erreur lors de la récupération des données:', err);
-        setError('Impossible de charger les données du tableau de bord. Veuillez réessayer.');
+        console.error('Error in fetchData:', err);
+        setError('An unexpected error occurred while loading dashboard data.');
       } finally {
         setLoading(false);
       }
@@ -123,452 +238,331 @@ const Dashboard = () => {
     fetchData();
   }, []);
 
-  // Calculate statistics
-  const totalUsers = stats.users.length;
-  const totalChallenges = stats.challenges.length;
-  const totalRewards = stats.rewards.length;
-  const totalPerformances = stats.performances.length;
-
-  // Users by role data
-  const usersByRoleData = Object.entries(
-    stats.users.reduce((acc, user) => {
-      acc[user.role] = (acc[user.role] || 0) + 1;
-      return acc;
-    }, {})
-  ).map(([name, value]) => ({ name, value }));
-
-  // Challenges status data - Fixed and improved
-  const challengesByStatus = stats.challenges.reduce(
-    (acc, challenge) => {
-      const now = new Date();
-      const startDate = new Date(challenge.startDate);
-      const endDate = new Date(challenge.endDate);
-      
-      if (now < startDate) {
-        acc.planifies++;
-      } else if (now >= startDate && now <= endDate) {
-        acc.enCours++;
-      } else {
-        acc.termines++;
-      }
-      return acc;
-    },
-    { planifies: 0, enCours: 0, termines: 0 }
-  );
-
-  const challengesStatusData = [
-    { name: 'Planifiés', value: challengesByStatus.planifies },
-    { name: 'En cours', value: challengesByStatus.enCours },
-    { name: 'Terminés', value: challengesByStatus.termines },
-  ];
-
-  // Performance trends (example: last 6 months)
-  const getPerformanceTrend = () => {
-    const months = [];
-    const now = new Date();
-    
-    for (let i = 5; i >= 0; i--) {
-      const date = new Date(now);
-      date.setMonth(now.getMonth() - i);
-      months.push({
-        name: date.toLocaleString('default', { month: 'short' }),
-        performances: Math.floor(Math.random() * 50) // Replace with actual data
-      });
-    }
-    return months;
-  };
-
-  const performanceTrendData = getPerformanceTrend();
-
-  // Color scheme
-  const COLORS = [
-    theme.palette.primary.main,
-    theme.palette.secondary.main,
-    theme.palette.success.main,
-    theme.palette.warning.main,
-    theme.palette.error.main,
-  ];
+  // Render error message as a banner if there's an error
+  const ErrorBanner = error ? (
+    <Box size={{ mb: 3 }} p={2} bgcolor="warning.light" borderRadius={1}>
+      <Typography variant="body2" color="warning.contrastText">
+        ⚠️ {error}
+      </Typography>
+    </Box>
+  ) : null;
 
   // Render loading state
   if (loading) {
     return (
-      <Box display="flex" justifyContent="center" alignItems="center" minHeight="60vh">
-        <CircularProgress />
-      </Box>
+      <StyledContainer maxWidth="lg">
+        <Box display="flex" justifyContent="center" alignItems="center" minHeight="60vh">
+          <CircularProgress />
+        </Box>
+      </StyledContainer>
     );
   }
 
-  // Render error state
-  if (error) {
-    return (
-      <Box textAlign="center" p={4}>
-        <Typography color="error" variant="h6">
-          {error}
-        </Typography>
-      </Box>
-    );
-  }
+  // Render a custom tooltip for charts
+  const renderCustomTooltip = ({ active, payload, label }) => {
+    if (active && payload && payload.length) {
+      return (
+        <Paper elevation={3} sx={{ p: 2, backgroundColor: 'background.paper' }}>
+          <Typography variant="subtitle2" color="textPrimary">{label}</Typography>
+          {payload.map((entry, index) => (
+            <Typography key={`tooltip-${index}`} variant="body2" color={entry.color}>
+              {entry.name}: {entry.value}
+            </Typography>
+          ))}
+        </Paper>
+      );
+    }
+    return null;
+  };
 
   return (
-    <StyledContainer maxWidth="xl">
-      <PageTitle variant="h4">Bienvenue {user ? user.nom.charAt(0).toUpperCase() + user.nom.slice(1) : 'Admin'}</PageTitle>
-      
-      {/* Stats Cards */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <StatCard>
-            <StatCardContent>
-              <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
-                <Typography color="textSecondary" variant="subtitle2">
-                  UTILISATEURS
-                </Typography>
-                <Chip label="+12%" size="small" color="success" variant="outlined" />
-              </Box>
-              <Box display="flex" alignItems="center" justifyContent="space-between">
-                <Typography variant="h4">{totalUsers}</Typography>
-                <Box
-                  sx={{
-                    backgroundColor: theme.palette.primary.light,
-                    color: theme.palette.primary.contrastText,
-                    borderRadius: '50%',
-                    width: 48,
-                    height: 48,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <i className="fas fa-users" style={{ fontSize: 20 }} />
-                </Box>
-              </Box>
-              <Box mt={1}>
-                <Typography variant="caption" color="textSecondary">
-                  <Box component="span" color="success.main" mr={0.5}>
-                    +12%
-                  </Box>
-                  par rapport au mois dernier
-                </Typography>
-              </Box>
-            </StatCardContent>
-          </StatCard>
-        </Grid>
+    <StyledContainer maxWidth="lg">
+      {ErrorBanner}
+      <Box mb={4}>
+        <PageTitle variant="h4">Tableau de Bord Administrateur</PageTitle>
+        <Typography variant="body1" color="textSecondary" paragraph>
+          Visualisez et analysez les performances globales de la plateforme, des participants et des challenges.
+        </Typography>
+      </Box>
 
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <StatCard>
-            <StatCardContent>
-              <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
-                <Typography color="textSecondary" variant="subtitle2">
-                  CHALLENGES
-                </Typography>
-                <Chip label={challengesByStatus.enCours} size="small" color="primary" />
-              </Box>
-              <Box display="flex" alignItems="center" justifyContent="space-between">
-                <Typography variant="h4">{totalChallenges}</Typography>
-                <Box
-                  sx={{
-                    backgroundColor: theme.palette.secondary.light,
-                    color: theme.palette.secondary.contrastText,
-                    borderRadius: '50%',
-                    width: 48,
-                    height: 48,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <i className="fas fa-trophy" style={{ fontSize: 20 }} />
-                </Box>
-              </Box>
-              <Box mt={1}>
-                <Typography variant="caption" color="textSecondary">
-                  {challengesByStatus.enCours} en cours
-                </Typography>
-              </Box>
-            </StatCardContent>
-          </StatCard>
-        </Grid>
+      {/* Tabs Navigation */}
+      <Paper sx={{ mb: 4, borderRadius: 2, overflow: 'hidden' }}>
+        <Tabs 
+          value={tabValue} 
+          onChange={handleTabChange}
+          textColor="primary"
+          indicatorColor="primary"
+          variant="scrollable"
+          scrollButtons="auto"
+        >
+          <Tab label="Vue d'ensemble" />
+          <Tab label="Challenges" />
+          <Tab label="Performances" />
+          <Tab label="Récompenses" />
+        </Tabs>
+        <Box p={2} bgcolor="action.hover">
+          <Typography variant="body2" color="textSecondary">
+            {tabValue === 0 && "Statistiques globales de la plateforme et indicateurs clés de performance."}
+            {tabValue === 1 && "Analyse détaillée des challenges : participation, gagnants et tendances."}
+            {tabValue === 2 && "Métriques de performance des participants et distribution des scores."}
+            {tabValue === 3 && "Répartition des récompenses par type et évolution mensuelle."}
+          </Typography>
+        </Box>
+      </Paper>
 
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <StatCard>
-            <StatCardContent>
-              <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
-                <Typography color="textSecondary" variant="subtitle2">
-                  PERFORMANCES
-                </Typography>
-                <Chip label="+24%" size="small" color="success" variant="outlined" />
-              </Box>
-              <Box display="flex" alignItems="center" justifyContent="space-between">
-                <Typography variant="h4">{totalPerformances}</Typography>
-                <Box
-                  sx={{
-                    backgroundColor: theme.palette.success.light,
-                    color: theme.palette.success.contrastText,
-                    borderRadius: '50%',
-                    width: 48,
-                    height: 48,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <i className="fas fa-chart-line" style={{ fontSize: 20 }} />
-                </Box>
-              </Box>
-              <Box mt={1}>
-                <Typography variant="caption" color="textSecondary">
-                  <Box component="span" color="success.main" mr={0.5}>
-                    +24%
-                  </Box>
-                  par rapport au mois dernier
-                </Typography>
-              </Box>
-            </StatCardContent>
-          </StatCard>
-        </Grid>
-
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <StatCard>
-            <StatCardContent>
-              <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
-                <Typography color="textSecondary" variant="subtitle2">
-                  RÉCOMPENSES
-                </Typography>
-                <Chip label="Nouveau" size="small" color="warning" />
-              </Box>
-              <Box display="flex" alignItems="center" justifyContent="space-between">
-                <Typography variant="h4">{totalRewards}</Typography>
-                <Box
-                  sx={{
-                    backgroundColor: theme.palette.warning.light,
-                    color: theme.palette.warning.contrastText,
-                    borderRadius: '50%',
-                    width: 48,
-                    height: 48,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <i className="fas fa-award" style={{ fontSize: 20 }} />
-                </Box>
-              </Box>
-              <Box mt={1}>
-                <Typography variant="caption" color="textSecondary">
-                  {stats.rewards.filter(r => r.statut === 'disponible').length} disponibles
-                </Typography>
-              </Box>
-            </StatCardContent>
-          </StatCard>
-        </Grid>
-      </Grid>
-
-      {/* Charts Row 1 */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <ChartContainer>
-            <Typography variant="h6" gutterBottom>
-              Utilisateurs par Rôle
+      {tabValue === 0 && (
+        <>
+          <Box mb={4}>
+            <Typography variant="h6" gutterBottom>Indicateurs Clés</Typography>
+            <Typography variant="body2" color="textSecondary" paragraph>
+              Statistiques globales de la plateforme, montrant l'activité et la croissance sur différentes métriques clés.
             </Typography>
-            <Divider sx={{ mb: 3 }} />
-            <Box sx={{ height: 350, mt: 2 }}>
-              <ResponsiveContainer width="100%" height="100%">
+          </Box>
+          <Grid container spacing={3}>
+            <Grid size={{ xs: 12, md: 3, sm: 6 }}>
+              <StatisticsCard
+                title="Utilisateurs"
+                subtitle="Total des comptes créés"
+                value={stats.overview.totalUsers}
+                icon="person"
+                color="primary"
+                trend={stats.overview.userGrowth >= 0 ? 'up' : 'down'}
+                trendValue={Math.abs(stats.overview.userGrowth).toFixed(1)}
+                description={
+                  <>
+                    <Box component="span" display="block">
+                      {stats.overview.userGrowth >= 0 ? '↑' : '↓'} {Math.abs(stats.overview.userGrowth).toFixed(1)}% 
+                      {stats.overview.userGrowth >= 0 ? 'd\'augmentation' : 'de baisse'} par rapport au mois précédent
+                    </Box>
+                    <Box component="span" display="block" mt={0.5}>
+                      {stats.overview.monthlyData?.users?.current || 0} ce mois-ci vs {stats.overview.monthlyData?.users?.previous || 0} le mois dernier
+                    </Box>
+                  </>
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 3, sm: 6 }}>
+              <StatisticsCard
+                title="Challenges"
+                subtitle="Total des challenges créés"
+                value={stats.overview.totalChallenges}
+                icon="flag"
+                color="secondary"
+                trend={stats.overview.challengeGrowth >= 0 ? 'up' : 'down'}
+                trendValue={Math.abs(stats.overview.challengeGrowth).toFixed(1)}
+                description={
+                  <>
+                    <Box component="span" display="block">
+                      {stats.overview.challengeGrowth >= 0 ? '↑' : '↓'} {Math.abs(stats.overview.challengeGrowth).toFixed(1)}% 
+                      {stats.overview.challengeGrowth >= 0 ? 'd\'augmentation' : 'de baisse'} par rapport au mois précédent
+                    </Box>
+                    <Box component="span" display="block" mt={0.5}>
+                      {stats.overview.monthlyData?.challenges?.current || 0} ce mois-ci vs {stats.overview.monthlyData?.challenges?.previous || 0} le mois dernier
+                    </Box>
+                  </>
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 3, sm: 6 }}>
+              <StatisticsCard
+                title="Performances"
+                subtitle="Total des performances soumises"
+                value={stats.overview.totalPerformances}
+                icon="trending_up"
+                color="success"
+                trend={stats.overview.performanceGrowth >= 0 ? 'up' : 'down'}
+                trendValue={Math.abs(stats.overview.performanceGrowth).toFixed(1)}
+                description={
+                  <>
+                    <Box component="span" display="block">
+                      {stats.overview.performanceGrowth >= 0 ? '↑' : '↓'} {Math.abs(stats.overview.performanceGrowth).toFixed(1)}% 
+                      {stats.overview.performanceGrowth >= 0 ? 'd\'augmentation' : 'de baisse'} par rapport au mois précédent
+                    </Box>
+                    <Box component="span" display="block" mt={0.5}>
+                      {stats.overview.monthlyData?.performances?.current || 0} ce mois-ci vs {stats.overview.monthlyData?.performances?.previous || 0} le mois dernier
+                    </Box>
+                  </>
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 3, sm: 6 }}>
+              <StatisticsCard
+                title="Récompenses"
+                subtitle="Total des récompenses attribuées"
+                value={stats.overview.totalRewards}
+                icon="gift"
+                color="warning"
+                trend={stats.overview.rewardGrowth >= 0 ? 'up' : 'down'}
+                trendValue={Math.abs(stats.overview.rewardGrowth).toFixed(1)}
+                description={
+                  <>
+                    <Box component="span" display="block">
+                      {stats.overview.rewardGrowth >= 0 ? '↑' : '↓'} {Math.abs(stats.overview.rewardGrowth).toFixed(1)}% 
+                      {stats.overview.rewardGrowth >= 0 ? 'd\'augmentation' : 'de baisse'} par rapport au mois précédent
+                    </Box>
+                    <Box component="span" display="block" mt={0.5}>
+                      {stats.overview.monthlyData?.rewards?.current || 0} ce mois-ci vs {stats.overview.monthlyData?.rewards?.previous || 0} le mois dernier
+                    </Box>
+                  </>
+                }
+              />
+            </Grid>
+          </Grid>
+        </>
+      )}
+
+      {tabValue === 1 && (
+        <Grid container spacing={3}>
+          <Grid size={{ xs: 12 }}>
+            <ChartContainer>
+              <Box mb={3}>
+                <Typography variant="h6" gutterBottom>Participation aux Challenges</Typography>
+                <Typography variant="body2" color="textSecondary" paragraph>
+                  Suivez la participation et le succès de chaque challenge. Comparez le nombre de participants et de gagnants pour identifier les défis les plus populaires et engageants.
+                </Typography>
+              </Box>
+              <ResponsiveContainer width="100%" height={400}>
+                <BarChart
+                  layout="vertical"
+                  data={stats.challenges}
+                  margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis type="number" />
+                  <YAxis dataKey="name" type="category" width={150} />
+                  <Tooltip content={renderCustomTooltip} />
+                  <Legend />
+                  <Bar dataKey="participants" name="Participants" fill="#8884d8" />
+                  <Bar dataKey="winners" name="Gagnants" fill="#82ca9d" />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartContainer>
+          </Grid>
+        </Grid>
+      )}
+
+      {tabValue === 2 && (
+        <Grid container spacing={3}>
+          <Grid size={{ xs: 12 }}>
+            <Typography variant="h6" gutterBottom>Analyse des Performances</Typography>
+            <Typography variant="body2" color="textSecondary" paragraph mb={3}>
+              Analyse des performances des participants, y compris les tendances d'activité, les meilleurs performeurs et la distribution des scores.
+            </Typography>
+          </Grid>
+          <Grid size={{ xs: 12, md: 8 }}>
+            <ChartContainer>
+              <Box mb={3}>
+                <Typography variant="h6" gutterBottom>Activité Hebdomadaire</Typography>
+                <Typography variant="body2" color="textSecondary" paragraph>
+                  Nombre d'évaluations de performances soumises chaque jour de la semaine. Aide à identifier les périodes d'activité les plus intenses.
+                </Typography>
+              </Box>
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart
+                  data={stats.performances.weeklyTrend}
+                  margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="week" />
+                  <YAxis />
+                  <Tooltip content={renderCustomTooltip} />
+                  <Legend />
+                  <Line type="monotone" dataKey="value" name="Activité" stroke="#8884d8" activeDot={{ r: 8 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </ChartContainer>
+          </Grid>
+          <Grid size={{ xs: 12, md: 4 }}>
+            <ChartContainer>
+              <Box mb={3}>
+                <Typography variant="h6" gutterBottom>Meilleurs Performeurs</Typography>
+                <Typography variant="body2" color="textSecondary" paragraph>
+                  Liste des meilleurs performeurs, classés par leur score total.
+                </Typography>
+              </Box>
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart
+                  layout="vertical"
+                  data={stats.performances.topPerformers}
+                  margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis type="number" />
+                  <YAxis dataKey="name" type="category" width={150} />
+                  <Tooltip content={renderCustomTooltip} />
+                  <Legend />
+                  <Bar dataKey="score" name="Score" fill="#82ca9d" />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartContainer>
+          </Grid>
+        </Grid>
+      )}
+
+      {tabValue === 3 && (
+        <Grid container spacing={3}>
+          <Grid size={{ xs: 12 }}>
+            <Typography variant="h6" gutterBottom>Répartition des Récompenses</Typography>
+            <Typography variant="body2" color="textSecondary" paragraph mb={3}>
+              Répartition des récompenses par type et évolution mensuelle.
+            </Typography>
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <ChartContainer>
+              <Box sx={{ mb: 3 }}>
+                <Typography variant="h6" gutterBottom>Répartition par Type</Typography>
+                <Typography variant="body2" color="textSecondary" paragraph>
+                  Répartition des récompenses par type, y compris les récompenses en cours et terminées.
+                </Typography>
+              </Box>
+              <ResponsiveContainer width="100%" height={400}>
                 <PieChart>
                   <Pie
-                    data={usersByRoleData}
+                    data={stats.rewards.byType}
                     cx="50%"
                     cy="50%"
                     labelLine={false}
+                    outerRadius={120}
+                    fill="#8884d8"
+                    dataKey="count"
+                    nameKey="type"
                     label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                    outerRadius={100}
-                    fill={theme.palette.primary.main}
-                    dataKey="value"
                   >
-                    {usersByRoleData.map((entry, index) => (
-                      <Cell 
-                        key={`cell-${index}`} 
-                        fill={COLORS[index % COLORS.length]} 
-                      />
+                    {stats.rewards.byType.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip 
-                    formatter={(value, name, props) => [
-                      value, 
-                      `${name}: ${((value / totalUsers) * 100).toFixed(1)}%`
-                    ]}
-                  />
+                  <Tooltip formatter={(value, name) => [value, name]} />
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
-            </Box>
-          </ChartContainer>
-        </Grid>
-
-        <Grid size={{ xs: 12, md: 6 }}>
-          <ChartContainer>
-            <Typography variant="h6" gutterBottom>
-              Statut des Challenges
-            </Typography>
-            <Divider sx={{ mb: 3 }} />
-            <Box sx={{ height: 350, mt: 2 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={challengesStatusData}
-                  margin={{
-                    top: 5,
-                    right: 30,
-                    left: 20,
-                    bottom: 5,
-                  }}
+            </ChartContainer>
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <ChartContainer>
+              <Box sx={{ mb: 3 }}>
+                <Typography variant="h6" gutterBottom>Évolution Mensuelle</Typography>
+                <Typography variant="body2" color="textSecondary" paragraph>
+                  Nombre de récompenses attribuées par mois au cours des 6 derniers mois.
+                </Typography>
+              </Box>
+              <ResponsiveContainer width="100%" height={400}>
+                <LineChart
+                  data={stats.rewards.monthlyTrend}
+                  margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} />
-                  <XAxis 
-                    dataKey="name" 
-                    tick={{ fill: theme.palette.text.secondary }}
-                  />
-                  <YAxis 
-                    tick={{ fill: theme.palette.text.secondary }}
-                    tickFormatter={(value) => Math.floor(value) === value ? value : ''}
-                  />
-                  <Tooltip 
-                    contentStyle={{
-                      backgroundColor: theme.palette.background.paper,
-                      border: `1px solid ${theme.palette.divider}`,
-                      borderRadius: 4,
-                    }}
-                  />
-                  <Bar 
-                    dataKey="value" 
-                    fill={theme.palette.primary.main}
-                    radius={[4, 4, 0, 0]}
-                    name="Nombre de challenges"
-                  >
-                    {challengesStatusData.map((entry, index) => (
-                      <Cell 
-                        key={`cell-${index}`} 
-                        fill={COLORS[index % COLORS.length]} 
-                      />
-                    ))}
-                  </Bar>
-                </BarChart>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" />
+                  <YAxis />
+                  <Tooltip content={renderCustomTooltip} />
+                  <Legend />
+                  <Line type="monotone" dataKey="count" name="Récompenses" stroke="#8884d8" activeDot={{ r: 8 }} />
+                </LineChart>
               </ResponsiveContainer>
-            </Box>
-          </ChartContainer>
+            </ChartContainer>
+          </Grid>
         </Grid>
-      </Grid>
-
-      {/* Charts Row 2 */}
-      <Grid container spacing={3}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <ChartContainer>
-            <Typography variant="h6" gutterBottom>
-              Tendance des Performances
-            </Typography>
-            <Divider sx={{ mb: 3 }} />
-            <Box sx={{ height: 350, mt: 2 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart
-                  data={performanceTrendData}
-                  margin={{
-                    top: 10,
-                    right: 30,
-                    left: 0,
-                    bottom: 0,
-                  }}
-                >
-                  <defs>
-                    <linearGradient id="colorPerformance" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={theme.palette.info.main} stopOpacity={0.8}/>
-                      <stop offset="95%" stopColor={theme.palette.info.main} stopOpacity={0.1}/>
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} />
-                  <XAxis 
-                    dataKey="name" 
-                    tick={{ fill: theme.palette.text.secondary }}
-                  />
-                  <YAxis 
-                    tick={{ fill: theme.palette.text.secondary }}
-                    tickFormatter={(value) => Math.floor(value) === value ? value : ''}
-                  />
-                  <Tooltip 
-                    contentStyle={{
-                      backgroundColor: theme.palette.background.paper,
-                      border: `1px solid ${theme.palette.divider}`,
-                      borderRadius: 4,
-                    }}
-                  />
-                  <Area 
-                    type="monotone" 
-                    dataKey="performances" 
-                    stroke={theme.palette.info.main}
-                    fillOpacity={1} 
-                    fill="url(#colorPerformance)"
-                    name="Performances"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </Box>
-          </ChartContainer>
-        </Grid>
-
-        <Grid size={{ xs: 12, md: 6 }}>
-          <ChartContainer>
-            <Typography variant="h6" gutterBottom>
-              Dernières Activités
-            </Typography>
-            <Divider sx={{ mb: 3 }} />
-            <Box sx={{ height: 350, overflowY: 'auto' }}>
-              {[1, 2, 3, 4, 5].map((item) => (
-                <Box 
-                  key={item} 
-                  sx={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    py: 2,
-                    borderBottom: `1px solid ${theme.palette.divider}`,
-                    '&:last-child': {
-                      borderBottom: 'none',
-                    },
-                  }}
-                >
-                  <Box
-                    sx={{
-                      backgroundColor: theme.palette.primary.light,
-                      color: theme.palette.primary.contrastText,
-                      borderRadius: '50%',
-                      width: 40,
-                      height: 40,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      mr: 2,
-                      flexShrink: 0,
-                    }}
-                  >
-                    <i className="fas fa-user" style={{ fontSize: 16 }} />
-                  </Box>
-                  <Box sx={{ flexGrow: 1 }}>
-                    <Typography variant="subtitle2">
-                      Nouveau participant ajouté
-                    </Typography>
-                    <Typography variant="body2" color="textSecondary">
-                      Il y a {item} heure{item > 1 ? 's' : ''}
-                    </Typography>
-                  </Box>
-                  <Chip 
-                    label="Voir" 
-                    size="small" 
-                    color="primary" 
-                    variant="outlined"
-                    onClick={() => {}}
-                    sx={{ cursor: 'pointer' }}
-                  />
-                </Box>
-              ))}
-            </Box>
-          </ChartContainer>
-        </Grid>
-      </Grid>
+      )}
     </StyledContainer>
   );
 };
