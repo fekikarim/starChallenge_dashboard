@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useTheme } from "@mui/material/styles";
 import api from "../utils/api";
+import DeleteConfirmationDialog from "../components/DeleteConfirmationDialog";
 import {
   Alert,
   Box,
@@ -98,6 +99,9 @@ const Performances = () => {
     message: "",
     severity: "success",
   });
+  
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [performanceToDelete, setPerformanceToDelete] = useState(null);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
@@ -260,19 +264,20 @@ const Performances = () => {
     }
   };
 
-  const handleDelete = async (performanceId) => {
-    if (
-      !window.confirm("Êtes-vous sûr de vouloir supprimer cette performance ?")
-    ) {
-      return;
-    }
+  const handleDeleteClick = (performance) => {
+    setPerformanceToDelete(performance);
+    setDeleteDialogOpen(true);
+  };
 
+  const handleDeleteConfirm = async () => {
+    if (!performanceToDelete) return;
+    
     try {
       console.log(
         "[Performances.js] Suppression performance id:",
-        performanceId
+        performanceToDelete.id
       );
-      await api.delete(`/performances/${performanceId}`);
+      await api.delete(`/performances/${performanceToDelete.id}`);
       fetchPerformances();
       setSnackbar({
         open: true,
@@ -286,7 +291,15 @@ const Performances = () => {
         message: "Erreur lors de la suppression de la performance",
         severity: "error",
       });
+    } finally {
+      setDeleteDialogOpen(false);
+      setPerformanceToDelete(null);
     }
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteDialogOpen(false);
+    setPerformanceToDelete(null);
   };
 
   const handleCloseSnackbar = () => {
@@ -548,13 +561,15 @@ const Performances = () => {
                             </Tooltip>
                             <Tooltip title="Supprimer">
                               <IconButton
-                                onClick={() => handleDelete(performance.id)}
+                                onClick={() => handleDeleteClick(performance)}
+                                color="error"
                                 size="small"
                                 sx={{
-                                  color: "error.main",
                                   "&:hover": {
                                     backgroundColor: (theme) =>
-                                      theme.palette.error.light + "22",
+                                      theme.palette.mode === "light"
+                                        ? "rgba(211, 47, 47, 0.04)"
+                                        : "rgba(239, 83, 80, 0.08)",
                                   },
                                 }}
                               >
@@ -576,80 +591,96 @@ const Performances = () => {
               </TableBody>
             </Table>
           </TableContainer>
+        </Paper>
 
-          {/* Pagination */}
-          {filteredPerformances.length > 0 && (
-            <Box
-              display="flex"
-              justifyContent="space-between"
-              alignItems="center"
-              p={2}
-              flexWrap="wrap"
-              gap={2}
-              sx={{
-                borderTop: `1px solid ${theme.palette.divider}`,
-                "& > *": {
-                  my: 0.5,
-                },
-              }}
-            >
-              <Typography variant="body2" color="text.secondary">
-                {`${
-                  filteredPerformances.length > 0 ? page * rowsPerPage + 1 : 0
-                }-${Math.min(
-                  (page + 1) * rowsPerPage,
-                  filteredPerformances.length
-                )} sur ${filteredPerformances.length} performance${
-                  filteredPerformances.length > 1 ? "s" : ""
-                }`}
-              </Typography>
+        {/* Delete Confirmation Dialog */}
+        <DeleteConfirmationDialog
+          open={deleteDialogOpen}
+          onClose={handleDeleteCancel}
+          onConfirm={handleDeleteConfirm}
+          title="Supprimer la performance"
+          message="Êtes-vous sûr de vouloir supprimer cette performance ? Cette action est irréversible."
+          itemName={
+            performanceToDelete 
+              ? `Performance de ${performanceToDelete.participantName} (${performanceToDelete.valeur} points)` 
+              : ''
+          }
+          confirmText="Supprimer"
+          cancelText="Annuler"
+        />
+      
+        {/* Pagination */}
+        {filteredPerformances.length > 0 && (
+          <Box
+            display="flex"
+            justifyContent="space-between"
+            alignItems="center"
+            p={2}
+            flexWrap="wrap"
+            gap={2}
+            sx={{
+              borderTop: `1px solid ${theme.palette.divider}`,
+              "& > *": {
+                my: 0.5,
+              },
+            }}
+          >
+            <Typography variant="body2" color="text.secondary">
+              {`${
+                filteredPerformances.length > 0 ? page * rowsPerPage + 1 : 0
+              }-${Math.min(
+                (page + 1) * rowsPerPage,
+                filteredPerformances.length
+              )} sur ${filteredPerformances.length} performance${
+                filteredPerformances.length > 1 ? "s" : ""
+              }`}
+            </Typography>
 
-              <Box display="flex" alignItems="center" gap={2}>
-                <Box display="flex" alignItems="center">
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{ mr: 1, whiteSpace: "nowrap" }}
-                  >
-                    Lignes par page :
-                  </Typography>
-                  <Select
-                    value={rowsPerPage}
-                    onChange={handleChangeRowsPerPage}
-                    size="small"
-                    sx={{
-                      "& .MuiSelect-select": {
-                        py: 1,
-                        px: 1.5,
-                      },
-                    }}
-                  >
-                    {[5, 10, 25, 50].map((option) => (
-                      <MenuItem key={option} value={option}>
-                        {`${option}`}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </Box>
-                <Pagination
-                  count={Math.ceil(filteredPerformances.length / rowsPerPage)}
-                  page={page + 1}
-                  onChange={handleChangePage}
-                  color="primary"
-                  shape="rounded"
-                  showFirstButton
-                  showLastButton
-                  size="medium"
+            <Box display="flex" alignItems="center" gap={2}>
+              <Box display="flex" alignItems="center">
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ mr: 1, whiteSpace: "nowrap" }}
+                >
+                  Lignes par page :
+                </Typography>
+                <Select
+                  value={rowsPerPage}
+                  onChange={handleChangeRowsPerPage}
+                  size="small"
                   sx={{
-                    "& .MuiPagination-ul": {
-                      flexWrap: "nowrap",
+                    "& .MuiSelect-select": {
+                      py: 1,
+                      px: 1.5,
                     },
                   }}
-                />
+                >
+                  {[5, 10, 25, 50].map((option) => (
+                    <MenuItem key={option} value={option}>
+                      {`${option}`}
+                    </MenuItem>
+                  ))}
+                </Select>
               </Box>
+              <Pagination
+                count={Math.ceil(filteredPerformances.length / rowsPerPage)}
+                page={page + 1}
+                onChange={handleChangePage}
+                color="primary"
+                shape="rounded"
+                showFirstButton
+                showLastButton
+                size="medium"
+                sx={{
+                  "& .MuiPagination-ul": {
+                    flexWrap: "nowrap",
+                  },
+                }}
+              />
             </Box>
-          )}
-        </Paper>
+          </Box>
+        )}
       </Box>
 
       <PerformanceForm

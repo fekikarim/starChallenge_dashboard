@@ -16,7 +16,6 @@ import {
   InputAdornment,
   styled,
   useTheme,
-  useMediaQuery
 } from '@mui/material';
 import { 
   Person as PersonIcon, 
@@ -56,12 +55,40 @@ const StyledButton = styled(Button)(({ theme }) => ({
   },
 }));
 
-const StyledTextField = styled(TextField)(({ theme }) => ({
+const StyledTextField = styled(TextField)(({ theme, error }) => ({
   '& .MuiOutlinedInput-root': {
     borderRadius: 8,
+    '& fieldset': {
+      borderColor: error ? theme.palette.error.main : 'rgba(0, 0, 0, 0.23)',
+    },
+    '&:hover fieldset': {
+      borderColor: error ? theme.palette.error.main : 'rgba(0, 0, 0, 0.87)',
+    },
+    '&.Mui-focused fieldset': {
+      borderColor: error ? theme.palette.error.main : theme.palette.primary.main,
+    },
   },
   '& .MuiInputLabel-root': {
-    color: theme.palette.text.secondary,
+    color: error ? theme.palette.error.main : theme.palette.text.secondary,
+    '&.Mui-focused': {
+      color: error ? theme.palette.error.main : theme.palette.primary.main,
+    },
+  },
+  '& .MuiFormHelperText-root': {
+    marginLeft: 0,
+    marginTop: theme.spacing(0.5),
+    color: error ? theme.palette.error.main : theme.palette.text.secondary,
+    fontSize: '0.75rem',
+  },
+  // Désactive la validation HTML5
+  '& input': {
+    '&[type=number]': {
+      MozAppearance: 'textfield',
+    },
+    '&::-webkit-outer-spin-button, &::-webkit-inner-spin-button': {
+      WebkitAppearance: 'none',
+      margin: 0,
+    },
   },
 }));
 
@@ -75,7 +102,6 @@ const StyledSelect = styled(Select)(({ theme }) => ({
 const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
   const [loading, setLoading] = useState(false);
   const theme = useTheme();
-  const fullScreen = useMediaQuery(theme.breakpoints.down("md"));
   const [formData, setFormData] = useState({
     utilisateurId: '',
     challengeId: '',
@@ -85,18 +111,28 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
   const [users, setUsers] = useState([]);
   const [challenges, setChallenges] = useState([]);
 
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
+
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
+      setIsDataLoaded(false);
       try {
         const [usersRes, challengesRes] = await Promise.all([
           api.get('/utilisateurs'),
           api.get('/challenges')
         ]);
+        
         setUsers(usersRes.data);
         setChallenges(challengesRes.data);
+        setIsDataLoaded(true);
+        
       } catch (error) {
         console.error('Erreur lors du chargement des données :', error);
+        setErrors(prev => ({
+          ...prev,
+          form: 'Erreur lors du chargement des données. Veuillez réessayer.'
+        }));
       } finally {
         setLoading(false);
       }
@@ -104,45 +140,99 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
 
     if (open) {
       fetchData();
-    }
-  }, [open]);
-
-  useEffect(() => {
-    if (participant) {
-      setFormData({
-        utilisateurId: participant.utilisateurId || '',
-        challengeId: participant.challengeId || '',
-        scoreTotal: participant.scoreTotal !== undefined ? participant.scoreTotal : 0
-      });
     } else {
+      // Reset form when dialog is closed
       setFormData({
         utilisateurId: '',
         challengeId: '',
         scoreTotal: 0
       });
+      setErrors({});
+      setIsDataLoaded(false);
     }
-    setErrors({});
-  }, [participant]);
+  }, [open]);
+
+  // Mettre à jour le formulaire uniquement quand les données sont chargées et qu'on est en mode édition
+  useEffect(() => {
+    if (isDataLoaded && participant) {
+      setFormData({
+        utilisateurId: participant.utilisateurId || '',
+        challengeId: participant.challengeId || '',
+        scoreTotal: participant.scoreTotal !== undefined ? participant.scoreTotal : 0
+      });
+    }
+  }, [participant, isDataLoaded]);
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    setErrors({ ...errors, [e.target.name]: '' });
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+    
+    // Effacer l'erreur pour le champ modifié
+    if (errors[name]) {
+      setErrors(prev => ({
+        ...prev,
+        [name]: ''
+      }));
+    }
   };
 
-  // Validation avancée
+  // Validation professionnelle des champs
   const validate = () => {
     const newErrors = {};
-    if (!formData.utilisateurId) newErrors.utilisateurId = 'Utilisateur requis';
-    if (!formData.challengeId) newErrors.challengeId = 'Challenge requis';
-    if (!participant && (formData.scoreTotal !== 0 && formData.scoreTotal !== '0')) formData.scoreTotal = 0;
-    if (participant && (formData.scoreTotal === '' || isNaN(formData.scoreTotal))) newErrors.scoreTotal = 'Score total requis (nombre)';
+    
+    // Validation de l'utilisateur (obligatoire)
+    if (!formData.utilisateurId) {
+      newErrors.utilisateurId = 'Ce champ est obligatoire';
+    } else if (!users.some(user => user.id === formData.utilisateurId)) {
+      newErrors.utilisateurId = 'Utilisateur non valide';
+    }
+
+    // Validation du challenge (obligatoire)
+    if (!formData.challengeId) {
+      newErrors.challengeId = 'Ce champ est obligatoire';
+    } else if (!challenges.some(challenge => challenge.id === formData.challengeId)) {
+      newErrors.challengeId = 'Challenge non valide';
+    }
+
+    // Validation du score (uniquement en mode édition)
+    if (participant) {
+      const score = parseFloat(formData.scoreTotal);
+      if (formData.scoreTotal === '') {
+        newErrors.scoreTotal = 'Ce champ est obligatoire';
+      } else if (isNaN(score)) {
+        newErrors.scoreTotal = 'Veuillez entrer un nombre valide';
+      } else if (score < 0) {
+        newErrors.scoreTotal = 'Le score ne peut pas être négatif';
+      } else if (score > 1000) {
+        newErrors.scoreTotal = 'Le score maximum est de 1000';
+      }
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
+  const resetForm = () => {
+    setFormData({
+      utilisateurId: '',
+      challengeId: '',
+      scoreTotal: ''
+    });
+    setErrors({});
+  };
+
   const onSubmit = async (e) => {
+    // Désactivation complète de la validation HTML5
     e.preventDefault();
-    if (!validate()) return;
+    e.stopPropagation();
+    
+    // Validation personnalisée
+    if (!validate()) {
+      return;
+    }
     
     setLoading(true);
     try {
@@ -154,8 +244,27 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
       };
       
       await handleSubmit(payload);
+      
+      // Réinitialisation du formulaire après soumission réussie
+      if (!participant) {
+        resetForm();
+      } else {
+        handleClose();
+      }
     } catch (error) {
       console.error('Erreur lors de la soumission du formulaire :', error);
+      // Gestion des erreurs spécifiques de l'API
+      if (error.response?.data?.message) {
+        setErrors(prev => ({
+          ...prev,
+          form: error.response.data.message
+        }));
+      } else {
+        setErrors(prev => ({
+          ...prev,
+          form: 'Une erreur est survenue lors de la soumission du formulaire'
+        }));
+      }
     } finally {
       setLoading(false);
     }
@@ -178,7 +287,7 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
         {participant ? "Modifier le participant" : "Ajouter un participant"}
       </StyledDialogTitle>
       
-      <form onSubmit={onSubmit}>
+      <form onSubmit={onSubmit} noValidate>
         <StyledDialogContent>
           {loading && !participant ? (
             <Box display="flex" justifyContent="center" my={4}>
@@ -186,19 +295,26 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
             </Box>
           ) : (
             <>
-              <FormControl fullWidth error={!!errors.utilisateurId}>
-                <InputLabel id="user-select-label">Utilisateur</InputLabel>
+              <FormControl fullWidth sx={{ mb: 3 }} error={!!errors.utilisateurId}>
+                <InputLabel id="user-select-label">
+                  Utilisateur *
+                </InputLabel>
                 <StyledSelect
                   labelId="user-select-label"
                   name="utilisateurId"
-                  value={formData.utilisateurId}
+                  value={isDataLoaded ? formData.utilisateurId : ''}
                   onChange={handleChange}
-                  required
+                  disabled={!isDataLoaded || loading}
                   startAdornment={
                     <InputAdornment position="start">
-                      <PersonIcon color="action" />
+                      <PersonIcon color={errors.utilisateurId ? 'error' : 'action'} />
                     </InputAdornment>
                   }
+                  renderValue={(selected) => {
+                    if (!selected) return '';
+                    const user = users.find(u => u.id === selected);
+                    return user ? user.nom : 'Chargement...';
+                  }}
                   MenuProps={{
                     PaperProps: {
                       style: {
@@ -207,19 +323,27 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
                     },
                   }}
                 >
-                  {users.map((user) => (
-                    <MenuItem key={user.id} value={user.id}>
-                      <Box display="flex" alignItems="center">
-                        <PersonIcon fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
-                        <Box>
-                          <Typography variant="body1">{user.nom}</Typography>
-                          <Typography variant="caption" color="textSecondary">
-                            {user.email}
-                          </Typography>
+                  {!isDataLoaded ? (
+                    <Box display="flex" justifyContent="center" p={2}>
+                      <CircularProgress size={24} />
+                    </Box>
+                  ) : users.length > 0 ? (
+                    users.map((user) => (
+                      <MenuItem key={user.id} value={user.id}>
+                        <Box display="flex" alignItems="center">
+                          <PersonIcon fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
+                          <Box>
+                            <Typography variant="body1">{user.nom}</Typography>
+                            <Typography variant="caption" color="textSecondary">
+                              {user.email}
+                            </Typography>
+                          </Box>
                         </Box>
-                      </Box>
-                    </MenuItem>
-                  ))}
+                      </MenuItem>
+                    ))
+                  ) : (
+                    <MenuItem disabled>Aucun utilisateur disponible</MenuItem>
+                  )}
                 </StyledSelect>
                 {errors.utilisateurId && (
                   <Typography variant="caption" color="error">
@@ -228,19 +352,26 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
                 )}
               </FormControl>
 
-              <FormControl fullWidth error={!!errors.challengeId}>
-                <InputLabel id="challenge-select-label">Challenge</InputLabel>
+              <FormControl fullWidth sx={{ mb: 3 }} error={!!errors.challengeId}>
+                <InputLabel id="challenge-select-label">
+                  Challenge *
+                </InputLabel>
                 <StyledSelect
                   labelId="challenge-select-label"
                   name="challengeId"
-                  value={formData.challengeId}
+                  value={isDataLoaded ? formData.challengeId : ''}
                   onChange={handleChange}
-                  required
+                  disabled={!isDataLoaded || loading}
                   startAdornment={
                     <InputAdornment position="start">
-                      <ChallengeIcon color="action" />
+                      <ChallengeIcon color={errors.challengeId ? 'error' : 'action'} />
                     </InputAdornment>
                   }
+                  renderValue={(selected) => {
+                    if (!selected) return '';
+                    const challenge = challenges.find(c => c.id === selected);
+                    return challenge ? challenge.nom : 'Chargement...';
+                  }}
                   MenuProps={{
                     PaperProps: {
                       style: {
@@ -249,19 +380,27 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
                     },
                   }}
                 >
-                  {challenges.map((challenge) => (
-                    <MenuItem key={challenge.id} value={challenge.id}>
-                      <Box display="flex" alignItems="center">
-                        <ChallengeIcon fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
-                        <Box>
-                          <Typography variant="body1">{challenge.nom}</Typography>
-                          <Typography variant="caption" color="textSecondary">
-                            {challenge.statut}
-                          </Typography>
+                  {!isDataLoaded ? (
+                    <Box display="flex" justifyContent="center" p={2}>
+                      <CircularProgress size={24} />
+                    </Box>
+                  ) : challenges.length > 0 ? (
+                    challenges.map((challenge) => (
+                      <MenuItem key={challenge.id} value={challenge.id}>
+                        <Box display="flex" alignItems="center">
+                          <ChallengeIcon fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
+                          <Box>
+                            <Typography variant="body1">{challenge.nom}</Typography>
+                            <Typography variant="caption" color="textSecondary">
+                              {challenge.statut}
+                            </Typography>
+                          </Box>
                         </Box>
-                      </Box>
-                    </MenuItem>
-                  ))}
+                      </MenuItem>
+                    ))
+                  ) : (
+                    <MenuItem disabled>Aucun challenge disponible</MenuItem>
+                  )}
                 </StyledSelect>
                 {errors.challengeId && (
                   <Typography variant="caption" color="error">
@@ -271,27 +410,54 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
               </FormControl>
 
               {participant && (
-                <StyledTextField
-                  fullWidth
-                  label="Score total"
-                  name="scoreTotal"
-                  type="number"
-                  value={formData.scoreTotal}
-                  onChange={handleChange}
-                  error={!!errors.scoreTotal}
-                  helperText={errors.scoreTotal}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <ScoreIcon color="action" />
-                      </InputAdornment>
-                    ),
-                  }}
-                  inputProps={{
-                    min: 0,
-                    step: 0.01,
-                  }}
-                />
+                <Box>
+                  <StyledTextField
+                    fullWidth
+                    label="Score total *"
+                    name="scoreTotal"
+                    type="text"
+                    value={formData.scoreTotal}
+                    onChange={(e) => {
+                      // Validation manuelle des nombres
+                      const value = e.target.value;
+                      if (value === '' || /^\d*\.?\d*$/.test(value)) {
+                        handleChange(e);
+                      }
+                    }}
+                    error={!!errors.scoreTotal}
+                    helperText={errors.scoreTotal || "Entrez un nombre entre 0 et 1000"}
+                    FormHelperTextProps={{
+                      component: 'div',
+                      sx: { 
+                        margin: 0,
+                        color: errors.scoreTotal ? 'error.main' : 'text.secondary'
+                      }
+                    }}
+                    inputProps={{
+                      inputMode: 'decimal',
+                      'aria-label': 'Score total',
+                      'aria-invalid': !!errors.scoreTotal,
+                      'aria-describedby': 'score-helper-text',
+                      // Désactive la validation HTML5
+                      'noValidate': true
+                    }}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <ScoreIcon color={errors.scoreTotal ? 'error' : 'action'} />
+                        </InputAdornment>
+                      ),
+                    }}
+                  />
+                  <Box sx={{ mt: 1, display: 'flex', justifyContent: 'space-between' }}>
+                    <Typography variant="caption" color="textSecondary">
+                      Min: 0
+                    </Typography>
+                    <Typography variant="caption" color="textSecondary">
+                      Max: 1000
+                    </Typography>
+                  </Box>
+                </Box>
               )}
               
               {!participant && (
@@ -314,37 +480,30 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
           )}
         </StyledDialogContent>
         
-        <DialogActions
-          sx={{
-            px: 3,
-            py: 2,
-            borderTop: `1px solid ${theme.palette.divider}`,
-            position: fullScreen ? "fixed" : "sticky",
-            bottom: 0,
-            right: 0,
-            left: 0,
-            backgroundColor: fullScreen
-              ? theme.palette.background.paper
-              : "inherit",
-            zIndex: 10,
-          }}
-        >
-          <StyledButton 
-            onClick={handleClose} 
-            disabled={loading}
-            color="inherit"
-          >
-            Annuler
-          </StyledButton>
-          <StyledButton
-            type="submit"
-            variant="contained"
-            color="primary"
-            disabled={loading}
-            startIcon={loading ? <CircularProgress size={20} /> : <SaveIcon />}
-          >
-            {participant ? 'Mettre à jour' : 'Créer'}
-          </StyledButton>
+        <DialogActions sx={{ p: 3, pt: 0, flexDirection: 'column', alignItems: 'flex-end' }}>
+          {errors.form && (
+            <Typography color="error" variant="body2" sx={{ width: '100%', mb: 2, textAlign: 'left' }}>
+              {errors.form}
+            </Typography>
+          )}
+          <Box sx={{ display: 'flex', gap: 2 }}>
+            <StyledButton 
+              onClick={handleClose} 
+              color="inherit"
+              disabled={loading}
+            >
+              Annuler
+            </StyledButton>
+            <StyledButton
+              type="submit"
+              variant="contained"
+              color="primary"
+              startIcon={loading ? <CircularProgress size={20} color="inherit" /> : <SaveIcon />}
+              disabled={loading}
+            >
+              {participant ? 'Mettre à jour' : 'Ajouter'}
+            </StyledButton>
+          </Box>
         </DialogActions>
       </form>
     </Dialog>

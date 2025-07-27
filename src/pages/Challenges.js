@@ -39,6 +39,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import api from "../utils/api";
 import ChallengeForm from "../components/ChallengeForm";
+import DeleteConfirmationDialog from "../components/DeleteConfirmationDialog";
 
 // Styles personnalisés
 const StyledContainer = styled(Container)(({ theme }) => ({
@@ -125,6 +126,10 @@ const Challenges = () => {
       return dateString;
     }
   };
+  
+  // State for delete confirmation dialog
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [challengeToDelete, setChallengeToDelete] = useState(null);
   const theme = useTheme();
   const [challenges, setChallenges] = useState([]);
   const [filteredChallenges, setFilteredChallenges] = useState([]);
@@ -252,29 +257,41 @@ const Challenges = () => {
     }
   };
 
-  const handleDelete = async (challengeId) => {
-    if (
-      window.confirm(
-        "Êtes-vous sûr de vouloir supprimer ce challenge ? Cette action est irréversible."
-      )
-    ) {
-      try {
-        await api.delete(`/challenges/${challengeId}`);
-        fetchChallenges();
-        setSnackbar({
-          open: true,
-          message: "Challenge supprimé avec succès",
-          severity: "success",
-        });
-      } catch (error) {
-        console.error("Erreur lors de la suppression du challenge :", error);
-        setSnackbar({
-          open: true,
-          message: "Erreur lors de la suppression du challenge",
-          severity: "error",
-        });
-      }
+  const handleDeleteClick = (challengeId) => {
+    const challenge = challenges.find(c => c.id === challengeId);
+    if (challenge) {
+      setChallengeToDelete(challenge);
+      setDeleteDialogOpen(true);
     }
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!challengeToDelete) return;
+    
+    try {
+      await api.delete(`/challenges/${challengeToDelete.id}`);
+      fetchChallenges();
+      setSnackbar({
+        open: true,
+        message: "Challenge supprimé avec succès",
+        severity: "success",
+      });
+    } catch (error) {
+      console.error("Erreur lors de la suppression du challenge :", error);
+      setSnackbar({
+        open: true,
+        message: error.response?.data?.message || "Erreur lors de la suppression du challenge",
+        severity: "error",
+      });
+    } finally {
+      setDeleteDialogOpen(false);
+      setChallengeToDelete(null);
+    }
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteDialogOpen(false);
+    setChallengeToDelete(null);
   };
 
   const handleCloseSnackbar = () => {
@@ -503,7 +520,7 @@ const Challenges = () => {
                           <Tooltip title="Supprimer">
                             <IconButton
                               size="small"
-                              onClick={() => handleDelete(challenge.id)}
+                              onClick={() => handleDeleteClick(challenge.id)}
                               sx={{ color: "error.main" }}
                             >
                               <DeleteIcon fontSize="small" />
@@ -623,6 +640,18 @@ const Challenges = () => {
           {snackbar.message}
         </Alert>
       </Snackbar>
+
+      {/* Delete Confirmation Dialog */}
+      <DeleteConfirmationDialog
+        open={deleteDialogOpen}
+        onClose={handleDeleteCancel}
+        onConfirm={handleDeleteConfirm}
+        title="Supprimer le challenge"
+        message="Êtes-vous sûr de vouloir supprimer ce challenge ? Cette action est irréversible."
+        confirmText="Supprimer"
+        cancelText="Annuler"
+        itemName={challengeToDelete ? `Challenge: ${challengeToDelete.nom}` : ''}
+      />
     </StyledContainer>
   );
 };

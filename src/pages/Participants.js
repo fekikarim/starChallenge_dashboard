@@ -36,6 +36,7 @@ import {
   Search as SearchIcon,
 } from "@mui/icons-material";
 import ParticipantForm from "../components/ParticipantForm";
+import DeleteConfirmationDialog from "../components/DeleteConfirmationDialog";
 
 // Custom styled components
 const StyledContainer = styled(Container)(({ theme }) => ({
@@ -97,6 +98,13 @@ const Participants = () => {
     open: false,
     message: "",
     severity: "success",
+  });
+  
+  // État pour la boîte de dialogue de suppression
+  const [deleteDialog, setDeleteDialog] = useState({
+    open: false,
+    id: null,
+    loading: false,
   });
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -215,25 +223,50 @@ const Participants = () => {
     }
   };
 
-  const handleDelete = async (participantId) => {
-    if (window.confirm("Êtes-vous sûr de vouloir supprimer ce participant ?")) {
-      try {
-        await api.delete(`/participants/${participantId}`);
-        fetchParticipants();
-        setSnackbar({
-          open: true,
-          message: "Participant supprimé avec succès",
-          severity: "success",
-        });
-      } catch (error) {
-        console.error("Erreur lors de la suppression du participant :", error);
-        setSnackbar({
-          open: true,
-          message: "Erreur lors de la suppression du participant",
-          severity: "error",
-        });
-      }
+  const handleDeleteClick = (participantId) => {
+    setDeleteDialog({
+      open: true,
+      id: participantId,
+      loading: false,
+    });
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteDialog.id) return;
+    
+    try {
+      setDeleteDialog(prev => ({ ...prev, loading: true }));
+      
+      await api.delete(`/participants/${deleteDialog.id}`);
+      fetchParticipants();
+      
+      setSnackbar({
+        open: true,
+        message: "Participant supprimé avec succès",
+        severity: "success",
+      });
+    } catch (error) {
+      console.error("Erreur lors de la suppression du participant :", error);
+      setSnackbar({
+        open: true,
+        message: "Erreur lors de la suppression du participant",
+        severity: "error",
+      });
+    } finally {
+      setDeleteDialog({
+        open: false,
+        id: null,
+        loading: false,
+      });
     }
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteDialog({
+      open: false,
+      id: null,
+      loading: false,
+    });
   };
 
   const handleCloseSnackbar = () => {
@@ -424,7 +457,7 @@ const Participants = () => {
                             <Tooltip title="Supprimer">
                               <IconButton
                                 size="small"
-                                onClick={() => handleDelete(participant.id)}
+                                onClick={() => handleDeleteClick(participant.id)}
                                 sx={{ color: "error.main" }}
                               >
                                 <DeleteIcon fontSize="small" />
@@ -543,6 +576,17 @@ const Participants = () => {
           {snackbar.message}
         </Alert>
       </Snackbar>
+      
+      <DeleteConfirmationDialog
+        open={deleteDialog.open}
+        onClose={handleDeleteCancel}
+        onConfirm={handleDeleteConfirm}
+        title="Supprimer le participant"
+        content="Êtes-vous sûr de vouloir supprimer ce participant ? Cette action est irréversible."
+        confirmText="Supprimer"
+        cancelText="Annuler"
+        loading={deleteDialog.loading}
+      />
     </StyledContainer>
   );
 };

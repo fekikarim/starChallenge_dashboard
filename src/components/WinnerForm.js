@@ -44,6 +44,7 @@ const WinnerForm = ({ open, handleClose, handleSubmit, winner }) => {
     classement: "",
   });
   const [errors, setErrors] = useState({});
+  const [isFormValid, setIsFormValid] = useState(false);
   const [users, setUsers] = useState([]);
   const [challenges, setChallenges] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
@@ -89,28 +90,125 @@ const WinnerForm = ({ open, handleClose, handleSubmit, winner }) => {
   }, [winner]);
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    setErrors({ ...errors, [e.target.name]: "" });
+    const { name, value } = e.target;
+    const newFormData = {
+      ...formData,
+      [name]: value
+    };
+    
+    setFormData(newFormData);
+    
+    // Valider le champ modifié
+    validateField(name, value);
+    
+    // Vérifier la validité globale du formulaire
+    setIsFormValid(checkFormValidity(newFormData) && Object.keys(errors).length === 0);
+  };
+  
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    validateField(name, value);
   };
 
   // Validation avancée
-  const validate = () => {
-    const newErrors = {};
-    if (!formData.utilisateurId) newErrors.utilisateurId = "Utilisateur requis";
-    if (!formData.challengeId) newErrors.challengeId = "Challenge requis";
-    if (
-      !formData.classement ||
-      isNaN(formData.classement) ||
-      Number(formData.classement) <= 0
-    )
-      newErrors.classement = "Classement numérique positif requis";
+  // Vérifie si le formulaire est valide
+  const checkFormValidity = (formData) => {
+    return (
+      formData.utilisateurId &&
+      formData.challengeId &&
+      formData.classement &&
+      /^\d+$/.test(formData.classement) &&
+      parseInt(formData.classement, 10) > 0
+    );
+  };
+
+  // Validation professionnelle
+  const validateField = (name, value) => {
+    const newErrors = { ...errors };
+    let isValid = true;
+    
+    switch (name) {
+      case 'utilisateurId':
+        if (!value) {
+          newErrors.utilisateurId = "Sélectionnez un utilisateur";
+          isValid = false;
+        } else if (!users.some(user => user.id === value)) {
+          newErrors.utilisateurId = "Utilisateur invalide";
+          isValid = false;
+        } else {
+          delete newErrors.utilisateurId;
+        }
+        break;
+        
+      case 'challengeId':
+        if (!value) {
+          newErrors.challengeId = "Sélectionnez un challenge";
+          isValid = false;
+        } else if (!challenges.some(challenge => challenge.id === value)) {
+          newErrors.challengeId = "Challenge invalide";
+          isValid = false;
+        } else {
+          delete newErrors.challengeId;
+        }
+        break;
+        
+      case 'classement':
+        if (!value) {
+          newErrors.classement = "Le classement est obligatoire";
+          isValid = false;
+        } else if (!/^\d+$/.test(value)) {
+          newErrors.classement = "Le classement doit être un nombre entier";
+          isValid = false;
+        } else if (parseInt(value, 10) <= 0) {
+          newErrors.classement = "Le classement doit être supérieur à 0";
+          isValid = false;
+        } else {
+          delete newErrors.classement;
+        }
+        break;
+        
+      default:
+        break;
+    }
+    
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    
+    // Mettre à jour la validité du formulaire
+    const newFormData = { ...formData, [name]: value };
+    setIsFormValid(checkFormValidity(newFormData) && Object.keys(newErrors).length === 0);
+    
+    return isValid;
+  };
+  
+  const validateForm = () => {
+    let isValid = true;
+    Object.keys(formData).forEach(field => {
+      if (!validateField(field, formData[field])) {
+        isValid = false;
+      }
+    });
+    return isValid;
   };
 
   const onSubmit = async (e) => {
     e.preventDefault();
-    if (!validate()) return;
+    
+    // Vérifier si le formulaire est valide avant soumission
+    if (!isFormValid) {
+      // Si le formulaire n'est pas valide, valider tous les champs pour afficher les erreurs
+      const formValid = validateForm();
+      setIsFormValid(formValid);
+      
+      // Faire défiler jusqu'au premier champ invalide
+      const firstErrorField = Object.keys(errors)[0];
+      if (firstErrorField) {
+        const element = document.getElementById(`${firstErrorField}-helper-text`);
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+      return;
+    }
 
     setLoading(true);
     try {
@@ -124,6 +222,15 @@ const WinnerForm = ({ open, handleClose, handleSubmit, winner }) => {
       };
 
       await handleSubmit(payload);
+      
+      // Réinitialiser le formulaire après une soumission réussie
+      const resetForm = {
+        utilisateurId: "",
+        challengeId: "",
+        classement: "",
+      };
+      setFormData(resetForm);
+      setIsFormValid(false);
     } catch (error) {
       console.error("Erreur lors de la soumission du formulaire :", error);
     } finally {
@@ -173,6 +280,7 @@ const WinnerForm = ({ open, handleClose, handleSubmit, winner }) => {
                 fullWidth
                 variant="outlined"
                 error={!!errors.utilisateurId}
+                onBlur={handleBlur}
                 sx={{ mb: 3 }}
               >
                 <InputLabel id="utilisateur-label">Utilisateur *</InputLabel>
@@ -203,7 +311,9 @@ const WinnerForm = ({ open, handleClose, handleSubmit, winner }) => {
                   ))}
                 </Select>
                 {errors.utilisateurId && (
-                  <FormHelperText>{errors.utilisateurId}</FormHelperText>
+                  <FormHelperText id="utilisateurId-helper-text" error>
+                    {errors.utilisateurId}
+                  </FormHelperText>
                 )}
               </FormControl>
 
@@ -211,6 +321,7 @@ const WinnerForm = ({ open, handleClose, handleSubmit, winner }) => {
                 fullWidth
                 variant="outlined"
                 error={!!errors.challengeId}
+                onBlur={handleBlur}
                 sx={{ mb: 3 }}
               >
                 <InputLabel id="challenge-label">Challenge *</InputLabel>
@@ -242,7 +353,9 @@ const WinnerForm = ({ open, handleClose, handleSubmit, winner }) => {
                   ))}
                 </Select>
                 {errors.challengeId && (
-                  <FormHelperText>{errors.challengeId}</FormHelperText>
+                  <FormHelperText id="challengeId-helper-text" error>
+                    {errors.challengeId}
+                  </FormHelperText>
                 )}
               </FormControl>
 
@@ -250,6 +363,7 @@ const WinnerForm = ({ open, handleClose, handleSubmit, winner }) => {
                 fullWidth
                 variant="outlined"
                 error={!!errors.classement}
+                sx={{ mb: 3 }}
               >
                 <InputLabel id="classement-label">Classement *</InputLabel>
                 <Select
@@ -257,7 +371,13 @@ const WinnerForm = ({ open, handleClose, handleSubmit, winner }) => {
                   name="classement"
                   value={formData.classement}
                   onChange={handleChange}
+                  onBlur={handleBlur}
                   label="Classement *"
+                  inputProps={{
+                    type: "number",
+                    min: 1,
+                    step: 1,
+                  }}
                   renderValue={(value) => (
                     <Box display="flex" alignItems="center">
                       <Box
@@ -293,7 +413,9 @@ const WinnerForm = ({ open, handleClose, handleSubmit, winner }) => {
                   ))}
                 </Select>
                 {errors.classement && (
-                  <FormHelperText>{errors.classement}</FormHelperText>
+                  <FormHelperText id="classement-helper-text" error>
+                    {errors.classement}
+                  </FormHelperText>
                 )}
               </FormControl>
             </>
@@ -317,9 +439,10 @@ const WinnerForm = ({ open, handleClose, handleSubmit, winner }) => {
         >
           <Button
             onClick={handleClose}
+            color="inherit"
+            startIcon={<CloseIcon />}
             disabled={loading}
             variant="outlined"
-            startIcon={<CloseIcon fontSize="small" />}
             sx={{
               borderColor: "divider",
               color: "text.secondary",
@@ -335,22 +458,27 @@ const WinnerForm = ({ open, handleClose, handleSubmit, winner }) => {
             type="submit"
             variant="contained"
             color="primary"
-            disabled={loading}
+            disabled={loading || !isFormValid}
             startIcon={
               loading ? (
                 <CircularProgress size={16} color="inherit" />
               ) : (
-                <SaveIcon fontSize="small" />
+                <SaveIcon />
               )
             }
             sx={{
-              "&.Mui-disabled": {
+              opacity: isFormValid ? 1 : 0.7,
+              transition: 'opacity 0.3s',
+              '&:hover': {
+                opacity: isFormValid ? 0.9 : 0.7,
+              },
+              '&.Mui-disabled': {
                 backgroundColor: "action.disabledBackground",
                 color: "action.disabled",
               },
             }}
           >
-            {winner ? "Enregistrer les modifications" : "Ajouter le gagnant"}
+            {winner ? "Mettre à jour" : "Ajouter"}
           </Button>
         </DialogActions>
       </form>

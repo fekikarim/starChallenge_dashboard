@@ -24,6 +24,7 @@ import {
   Grid,
   TextField,
   InputAdornment,
+
 } from "@mui/material";
 import {
   Add as AddIcon,
@@ -32,6 +33,7 @@ import {
   Search as SearchIcon,
 } from "@mui/icons-material";
 import StarForm from "../components/StarForm";
+import DeleteConfirmationDialog from "../components/DeleteConfirmationDialog";
 
 // Custom styled components
 const StyledContainer = styled(Container)(({ theme }) => ({
@@ -105,12 +107,15 @@ const SearchCard = styled(Card)(({ theme }) => ({
 const Stars = () => {
   const theme = useTheme();
   const [stars, setStars] = useState([]);
-  const [open, setOpen] = useState(false);
-  const [selectedStar, setSelectedStar] = useState(null);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [starToDelete, setStarToDelete] = useState(null);
+  const [currentStar, setCurrentStar] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [filteredStars, setFilteredStars] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
 
   const fetchStars = async () => {
     try {
@@ -157,42 +162,58 @@ const Stars = () => {
     setFilteredStars(stars);
   }, [stars]);
 
-  const handleOpen = (star = null) => {
-    setSelectedStar(star);
-    setOpen(true);
+  const handleOpenForm = (star = null) => {
+    setCurrentStar(star);
+    setIsFormOpen(true);
   };
 
-  const handleClose = () => {
-    setOpen(false);
-    setSelectedStar(null);
+  const handleCloseForm = () => {
+    setIsFormOpen(false);
+    setCurrentStar(null);
   };
 
   const handleSubmit = async (starData) => {
     try {
-      if (selectedStar) {
+      if (currentStar) {
         console.log("[Stars.js] Payload envoyé (update):", starData);
-        await api.put(`/etoiles/${selectedStar.id}`, starData);
+        await api.put(`/etoiles/${currentStar.id}`, starData);
       } else {
         console.log("[Stars.js] Payload envoyé (create):", starData);
         await api.post("/etoiles", starData);
       }
       fetchStars();
-      handleClose();
+      handleCloseForm();
     } catch (error) {
-      console.error("Erreur lors de la sauvegarde de l'étoile :", error);
+      console.error("Erreur lors de la soumission du formulaire :", error);
     }
   };
 
-  const handleDelete = async (starId) => {
-    if (window.confirm("Êtes-vous sûr de vouloir supprimer cette étoile ?")) {
-      try {
-        console.log("[Stars.js] Suppression étoile id:", starId);
-        await api.delete(`/etoiles/${starId}`);
-        fetchStars();
-      } catch (error) {
-        console.error("Erreur lors de la suppression de l'étoile :", error);
-      }
+  const handleDeleteClick = (star) => {
+    setStarToDelete(star);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!starToDelete) return;
+    
+    setIsDeleting(true);
+    try {
+      await api.delete(`/etoiles/${starToDelete.id}`);
+      fetchStars();
+      setIsDeleteDialogOpen(false);
+      // Show success message or notification here if needed
+    } catch (error) {
+      console.error("Erreur lors de la suppression de l'étoile :", error);
+      // Show error message or notification here if needed
+    } finally {
+      setIsDeleting(false);
+      setStarToDelete(null);
     }
+  };
+
+  const handleDeleteCancel = () => {
+    setIsDeleteDialogOpen(false);
+    setStarToDelete(null);
   };
 
   return (
@@ -216,7 +237,7 @@ const Stars = () => {
             variant="contained"
             color="primary"
             startIcon={<AddIcon />}
-            onClick={() => handleOpen()}
+            onClick={() => handleOpenForm()}
             sx={{
               textTransform: "none",
               borderRadius: 2,
@@ -340,11 +361,7 @@ const Stars = () => {
                             Réinitialiser la recherche
                           </Button>
                         ) : (
-                          <Button
-                            onClick={() => handleOpen()}
-                            startIcon={<AddIcon />}
-                            color="primary"
-                          >
+                          <Button variant="contained" onClick={() => handleOpenForm()} startIcon={<AddIcon />}>
                             Ajouter une étoile
                           </Button>
                         )}
@@ -369,7 +386,7 @@ const Stars = () => {
                         <StyledTableCell align="right">
                           <Tooltip title="Modifier">
                             <IconButton
-                              onClick={() => handleOpen(star)}
+                              onClick={() => handleOpenForm(star)}
                               size="small"
                               color="primary"
                               sx={{ mr: 1 }}
@@ -379,11 +396,14 @@ const Stars = () => {
                           </Tooltip>
                           <Tooltip title="Supprimer">
                             <IconButton
-                              onClick={() => handleDelete(star.id)}
-                              size="small"
                               color="error"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteClick(star);
+                              }}
+                              disabled={isDeleting}
                             >
-                              <DeleteIcon fontSize="small" />
+                              <DeleteIcon />
                             </IconButton>
                           </Tooltip>
                         </StyledTableCell>
@@ -474,11 +494,37 @@ const Stars = () => {
         )}
       </Paper>
       
-      <StarForm
-        open={open}
-        handleClose={handleClose}
-        handleSubmit={handleSubmit}
-        star={selectedStar}
+      <StarForm open={isFormOpen} handleClose={handleCloseForm} handleSubmit={handleSubmit} star={currentStar} />
+      
+      <DeleteConfirmationDialog
+        open={isDeleteDialogOpen}
+        onClose={handleDeleteCancel}
+        onConfirm={handleDeleteConfirm}
+        title="Supprimer l'étoile"
+        content={
+          <>
+            Êtes-vous sûr de vouloir supprimer cette étoile ?
+            <Box sx={{ p: 1.5, bgcolor: 'background.default', borderRadius: 1, mt: 2 }}>
+              <Typography variant="subtitle2" color="text.secondary">
+                <strong>Étoile :</strong> {starToDelete?.total} étoile(s)
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                <strong>Date :</strong> {starToDelete?.dateAttribution ? new Date(starToDelete.dateAttribution).toLocaleDateString() : 'N/A'}
+              </Typography>
+              {starToDelete?.raison && (
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                  <strong>Raison :</strong> {starToDelete.raison}
+                </Typography>
+              )}
+            </Box>
+            <Typography variant="body2" color="error" sx={{ mt: 2, fontWeight: 500 }}>
+              Cette action est irréversible.
+            </Typography>
+          </>
+        }
+        confirmText="Supprimer"
+        cancelText="Annuler"
+        loading={isDeleting}
       />
     </Box>
   </StyledContainer>

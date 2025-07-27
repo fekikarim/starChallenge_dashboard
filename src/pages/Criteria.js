@@ -33,6 +33,7 @@ import {
   Search as SearchIcon,
 } from "@mui/icons-material";
 import CriterionForm from "../components/CriterionForm";
+import DeleteConfirmationDialog from "../components/DeleteConfirmationDialog";
 
 // Custom styled components
 const StyledContainer = styled(Container)(({ theme }) => ({
@@ -90,6 +91,8 @@ const Criteria = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [criterionToDelete, setCriterionToDelete] = useState(null);
 
   const fetchCriteria = async () => {
     try {
@@ -128,15 +131,28 @@ const Criteria = () => {
     }
   };
 
-  const handleDelete = async (criterionId) => {
-    if (window.confirm("Êtes-vous sûr de vouloir supprimer ce critère ?")) {
-      try {
-        await api.delete(`/criteres/${criterionId}`);
-        fetchCriteria();
-      } catch (error) {
-        console.error("Erreur lors de la suppression du critère :", error);
-      }
+  const handleDeleteClick = (criterion) => {
+    setCriterionToDelete(criterion);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!criterionToDelete) return;
+    
+    try {
+      await api.delete(`/criteres/${criterionToDelete.id}`);
+      setDeleteDialogOpen(false);
+      fetchCriteria();
+    } catch (error) {
+      console.error("Erreur lors de la suppression du critère :", error);
+    } finally {
+      setCriterionToDelete(null);
     }
+  };
+
+  const handleCloseDeleteDialog = () => {
+    setDeleteDialogOpen(false);
+    setCriterionToDelete(null);
   };
 
   // Handle page change
@@ -343,17 +359,11 @@ const Criteria = () => {
                           </Tooltip>
                           <Tooltip title="Supprimer">
                             <IconButton
-                              onClick={() => handleDelete(criterion.id)}
+                              color="error"
+                              onClick={() => handleDeleteClick(criterion)}
                               size="small"
-                              sx={{
-                                color: "error.main",
-                                "&:hover": {
-                                  backgroundColor:
-                                    theme.palette.error.light + "22",
-                                },
-                              }}
                             >
-                              <DeleteIcon fontSize="small" />
+                              <DeleteIcon />
                             </IconButton>
                           </Tooltip>
                         </Box>
@@ -472,6 +482,18 @@ const Criteria = () => {
           )}
         </Paper>
       </Box>
+
+      {/* Delete Confirmation Dialog */}
+      <DeleteConfirmationDialog
+        open={deleteDialogOpen}
+        onClose={handleCloseDeleteDialog}
+        onConfirm={handleConfirmDelete}
+        title="Supprimer le critère"
+        message="Êtes-vous sûr de vouloir supprimer ce critère ? Cette action est irréversible."
+        itemName={criterionToDelete ? criterionToDelete.nom : ''}
+        confirmText="Supprimer le critère"
+        cancelText="Annuler"
+      />
 
       <CriterionForm
         open={open}

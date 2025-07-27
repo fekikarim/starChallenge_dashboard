@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useTheme } from "@mui/material/styles";
 import api from "../utils/api";
+import DeleteConfirmationDialog from "../components/DeleteConfirmationDialog";
+import { Delete as DeleteIcon } from "@mui/icons-material";
 import {
   Alert,
   Box,
@@ -10,11 +12,6 @@ import {
   Chip,
   CircularProgress,
   Container,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
   Grid,
   IconButton,
   InputAdornment,
@@ -37,7 +34,6 @@ import {
 import {
   Add as AddIcon,
   Edit as EditIcon,
-  Delete as DeleteIcon,
   Search as SearchIcon,
   EmojiEvents as WinnerIcon,
 } from "@mui/icons-material";
@@ -635,6 +631,17 @@ const Winners = () => {
         </Box>
       </Paper>
 
+      {/* Delete Confirmation Dialog */}
+      <DeleteConfirmationDialog
+        open={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+        onConfirm={handleConfirmDelete}
+        title="Supprimer le gagnant"
+        message="Êtes-vous sûr de vouloir supprimer ce gagnant ? Cette action est irréversible."
+        confirmLabel="Supprimer"
+        cancelLabel="Annuler"
+      />
+
       {/* Winner Form Dialog */}
       <WinnerForm
         open={open}
@@ -642,86 +649,6 @@ const Winners = () => {
         handleSubmit={handleSubmit}
         winner={selectedWinner}
       />
-
-      {/* Delete Confirmation Dialog */}
-      <Dialog
-        open={deleteDialogOpen}
-        onClose={() => setDeleteDialogOpen(false)}
-        aria-labelledby="delete-dialog-title"
-        PaperProps={{
-          sx: {
-            borderRadius: 2,
-            minWidth: 400,
-          },
-        }}
-      >
-        <DialogTitle
-          id="delete-dialog-title"
-          sx={{
-            bgcolor: "background.paper",
-            borderBottom: `1px solid ${theme.palette.divider}`,
-            py: 2,
-            px: 3,
-          }}
-        >
-          <Box display="flex" alignItems="center">
-            <DeleteIcon color="error" sx={{ mr: 1 }} />
-            <Typography variant="h6" component="span">
-              Confirmer la suppression
-            </Typography>
-          </Box>
-        </DialogTitle>
-        <DialogContent sx={{ py: 3, px: 3 }}>
-          <DialogContentText>
-            Êtes-vous sûr de vouloir supprimer ce gagnant ? Cette action est
-            irréversible.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions
-          sx={{
-            px: 3,
-            py: 2,
-            bgcolor: "background.default",
-            borderTop: `1px solid ${theme.palette.divider}`,
-            "& > *:not(:first-of-type)": {
-              ml: 1,
-            },
-          }}
-        >
-          <Button
-            onClick={() => setDeleteDialogOpen(false)}
-            variant="outlined"
-            sx={{
-              borderRadius: 2,
-              textTransform: "none",
-              px: 3,
-              py: 0.75,
-              borderColor: "divider",
-              "&:hover": {
-                borderColor: "text.secondary",
-              },
-            }}
-          >
-            Annuler
-          </Button>
-          <Button
-            onClick={handleConfirmDelete}
-            variant="contained"
-            color="error"
-            sx={{
-              borderRadius: 2,
-              textTransform: "none",
-              px: 3,
-              py: 0.75,
-              "&:hover": {
-                backgroundColor: "error.dark",
-              },
-            }}
-          >
-            Supprimer
-          </Button>
-        </DialogActions>
-      </Dialog>
 
       {/* Snackbar for notifications */}
       <Snackbar

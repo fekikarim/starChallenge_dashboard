@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   CardContent,
+  CircularProgress,
   Container,
   IconButton,
   MenuItem,
@@ -26,6 +27,7 @@ import {
   InputAdornment,
   styled,
 } from "@mui/material";
+import RefreshIcon from '@mui/icons-material/Refresh';
 import {
   Add as AddIcon,
   Edit as EditIcon,
@@ -33,6 +35,7 @@ import {
   Search as SearchIcon,
 } from "@mui/icons-material";
 import TierForm from "../components/TierForm";
+import DeleteConfirmationDialog from "../components/DeleteConfirmationDialog";
 
 // Custom styled components (copied from Criteria.js)
 const StyledContainer = styled(Container)(({ theme }) => ({
@@ -64,12 +67,49 @@ const StyledTableHead = styled(TableHead)(({ theme }) => ({
       : "rgba(3, 105, 85, 0.08)",
   "& th": {
     fontWeight: 600,
-    color:
-      theme.palette.mode === "dark" ? "#ffffff" : theme.palette.primary.main,
+    color: theme.palette.mode === "dark" ? "#ffffff" : theme.palette.primary.main,
     borderBottom: `1px solid ${theme.palette.divider}`,
     backgroundColor: "transparent",
+    whiteSpace: 'nowrap',
+    padding: theme.spacing(1.5, 2),
   },
 }));
+
+const StyledTableCell = styled(TableCell)(({ theme }) => ({
+  padding: theme.spacing(1.5, 2),
+  '&:first-of-type': {
+    paddingLeft: theme.spacing(3),
+  },
+  '&:last-child': {
+    paddingRight: theme.spacing(3),
+  },
+}));
+
+const DescriptionCell = styled(Box)(({ theme }) => ({
+  display: '-webkit-box',
+  WebkitLineClamp: 2,
+  WebkitBoxOrient: 'vertical',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  maxWidth: '300px',
+  [theme.breakpoints.down('md')]: {
+    maxWidth: '200px',
+  },
+}));
+
+const ResponsiveTableContainer = styled(TableContainer)({
+  overflowX: 'auto',
+  '&::-webkit-scrollbar': {
+    height: '6px',
+  },
+  '&::-webkit-scrollbar-thumb': {
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    borderRadius: '3px',
+  },
+  '&::-webkit-scrollbar-track': {
+    backgroundColor: 'rgba(0, 0, 0, 0.05)',
+  },
+});
 
 const SearchCard = styled(Card)(({ theme }) => ({
   borderRadius: 12,
@@ -91,14 +131,20 @@ const Tiers = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [isLoading, setIsLoading] = useState(true);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [tierToDelete, setTierToDelete] = useState(null);
 
   const fetchTiers = async () => {
+    setIsLoading(true);
     try {
       const response = await api.get("/paliers");
       setTiers(response.data);
       setFilteredTiers(response.data);
     } catch (error) {
       console.error("Erreur lors de la récupération des paliers :", error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -159,15 +205,29 @@ const Tiers = () => {
     }
   };
 
-  const handleDelete = async (tierId) => {
-    if (window.confirm("Êtes-vous sûr de vouloir supprimer ce palier ?")) {
-      try {
-        await api.delete(`/paliers/${tierId}`);
-        fetchTiers();
-      } catch (error) {
-        console.error("Erreur lors de la suppression du palier :", error);
-      }
+  const handleDeleteClick = (tierId) => {
+    setTierToDelete(tierId);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!tierToDelete) return;
+    
+    try {
+      await api.delete(`/paliers/${tierToDelete}`);
+      fetchTiers();
+      setDeleteDialogOpen(false);
+      setTierToDelete(null);
+    } catch (error) {
+      console.error("Erreur lors de la suppression du palier :", error);
+      setDeleteDialogOpen(false);
+      setTierToDelete(null);
     }
+  };
+
+  const handleCancelDelete = () => {
+    setDeleteDialogOpen(false);
+    setTierToDelete(null);
   };
 
 
@@ -267,53 +327,83 @@ const Tiers = () => {
         </SearchCard>
         <Paper
           elevation={0}
-          sx={{ borderRadius: 3, border: `1px solid ${theme.palette.divider}` }}
+          sx={{
+            borderRadius: 3,
+            border: `1px solid ${theme.palette.divider}`,
+            overflow: 'hidden',
+            position: 'relative',
+            minHeight: isLoading ? '400px' : 'auto',
+          }}
         >
-          <TableContainer>
-            <Table>
+          {isLoading ? (
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                minHeight: '300px',
+              }}
+            >
+              <CircularProgress />
+            </Box>
+          ) : (
+            <ResponsiveTableContainer>
+              <Table sx={{ minWidth: 800 }}>
               <StyledTableHead>
                 <TableRow>
-                  <TableCell>Nom</TableCell>
-                  <TableCell align="right">Étoiles minimales</TableCell>
-                  <TableCell>Description</TableCell>
-                  <TableCell align="right">Actions</TableCell>
+                  <StyledTableCell>Nom</StyledTableCell>
+                  <StyledTableCell align="center">Étoiles minimales</StyledTableCell>
+                  <StyledTableCell>Description</StyledTableCell>
+                  <StyledTableCell align="right">Actions</StyledTableCell>
                 </TableRow>
               </StyledTableHead>
               <TableBody>
                 {filteredTiers.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} align="center" sx={{ py: 4 }}>
+                    <StyledTableCell colSpan={4} align="center" sx={{ py: 6 }}>
                       <Box
                         sx={{
                           display: "flex",
                           flexDirection: "column",
                           alignItems: "center",
-                          gap: 1,
+                          gap: 2,
+                          p: 2,
                         }}
                       >
-                        <Typography color="textSecondary">
+                        <Box
+                          sx={{
+                            width: 64,
+                            height: 64,
+                            borderRadius: '50%',
+                            bgcolor: theme.palette.action.hover,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            mb: 1,
+                          }}
+                        >
+                          <SearchIcon color="disabled" fontSize="large" />
+                        </Box>
+                        <Typography variant="h6" color="textSecondary" align="center">
                           {searchTerm
-                            ? "Aucun palier trouvé"
+                            ? "Aucun résultat trouvé"
                             : "Aucun palier disponible"}
                         </Typography>
-                        {searchTerm ? (
-                          <Button
-                            onClick={() => setSearchTerm("")}
-                            color="primary"
-                          >
-                            Réinitialiser la recherche
-                          </Button>
-                        ) : (
-                          <Button
-                            onClick={() => handleOpen()}
-                            startIcon={<AddIcon />}
-                            color="primary"
-                          >
-                            Ajouter un palier
-                          </Button>
-                        )}
+                        <Typography variant="body2" color="textSecondary" align="center" sx={{ maxWidth: '400px', mb: 2 }}>
+                          {searchTerm
+                            ? `Aucun palier ne correspond à "${searchTerm}". Essayez de modifier vos critères de recherche.`
+                            : "Commencez par ajouter votre premier palier pour l'afficher ici."}
+                        </Typography>
+                        <Button
+                          variant={searchTerm ? "outlined" : "contained"}
+                          onClick={() => searchTerm ? setSearchTerm("") : handleOpen()}
+                          color="primary"
+                          startIcon={searchTerm ? <RefreshIcon /> : <AddIcon />}
+                        >
+                          {searchTerm ? "Réinitialiser la recherche" : "Ajouter un palier"}
+                        </Button>
                       </Box>
-                    </TableCell>
+                    </StyledTableCell>
                   </TableRow>
                 ) : (
                   <>
@@ -321,51 +411,93 @@ const Tiers = () => {
                       .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
                       .map((tier) => (
                         <TableRow key={tier.id} hover>
-                          <TableCell>{tier.nom}</TableCell>
-                          <TableCell align="right">
+                          <StyledTableCell>
+                            <Box sx={{ fontWeight: 500 }}>{tier.nom}</Box>
+                          </StyledTableCell>
+                          <StyledTableCell align="center">
                             <Chip
                               label={tier.etoilesMin}
                               color="primary"
                               size="small"
                               variant="outlined"
+                              sx={{
+                                fontWeight: 600,
+                                minWidth: '36px',
+                                '& .MuiChip-label': {
+                                  px: 1,
+                                },
+                              }}
                             />
-                          </TableCell>
-                          <TableCell>{tier.description}</TableCell>
-                          <TableCell align="right">
-                            <Tooltip title="Modifier">
-                              <IconButton
-                                onClick={() => handleOpen(tier)}
-                                size="small"
-                                sx={{ mr: 1 }}
-                              >
-                                <EditIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title="Supprimer">
-                              <IconButton
-                                onClick={() => handleDelete(tier.id)}
-                                size="small"
-                                color="error"
-                              >
-                                <DeleteIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                          </TableCell>
+                          </StyledTableCell>
+                          <StyledTableCell>
+                            {tier.description ? (
+                              <Tooltip title={tier.description} placement="top" arrow>
+                                <DescriptionCell>
+                                  {tier.description}
+                                </DescriptionCell>
+                              </Tooltip>
+                            ) : (
+                              <Typography variant="body2" color="textSecondary" fontStyle="italic">
+                                Aucune description
+                              </Typography>
+                            )}
+                          </StyledTableCell>
+                          <StyledTableCell align="right">
+                            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                              <Tooltip title="Modifier">
+                                <IconButton
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleOpen(tier);
+                                  }}
+                                  size="small"
+                                  sx={{
+                                    color: 'primary.main',
+                                    '&:hover': {
+                                      color: 'primary.main',
+                                      backgroundColor: 'action.hover',
+                                    },
+                                  }}
+                                >
+                                  <EditIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Supprimer">
+                                <IconButton
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDeleteClick(tier.id);
+                                  }}
+                                  size="small"
+                                  sx={{
+                                    color: 'error.main',
+                                    '&:hover': {
+                                      color: "error.main",
+                                      backgroundColor: 'action.hover',
+                                    },
+                                  }}
+                                >
+                                  <DeleteIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            </Box>
+                          </StyledTableCell>
                         </TableRow>
                       ))}
                     {emptyRows > 0 && (
                       <TableRow style={{ height: 53 * emptyRows }}>
-                        <TableCell colSpan={4} />
+                        <StyledTableCell colSpan={4} />
                       </TableRow>
                     )}
                   </>
                 )}
               </TableBody>
-            </Table>
-          </TableContainer>
+              </Table>
+            </ResponsiveTableContainer>
+          )}
           
           {/* Pagination */}
-          {filteredTiers.length > 0 && (
+          {filteredTiers.length > 0 && !isLoading && (
             <Box
               display="flex"
               justifyContent="space-between"
@@ -444,6 +576,16 @@ const Tiers = () => {
         handleClose={handleClose}
         handleSubmit={handleSubmit}
         tier={selectedTier}
+      />
+      {/* Delete Confirmation Dialog */}
+      <DeleteConfirmationDialog
+        open={deleteDialogOpen}
+        onClose={handleCancelDelete}
+        onConfirm={handleConfirmDelete}
+        title="Supprimer le palier"
+        contentText="Êtes-vous sûr de vouloir supprimer ce palier ? Cette action est irréversible."
+        confirmText="Supprimer"
+        cancelText="Annuler"
       />
     </StyledContainer>
   );

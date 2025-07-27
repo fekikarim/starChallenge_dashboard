@@ -87,57 +87,122 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
     setErrors({});
   }, [star, open]);
 
+  /**
+   * Handles input changes with validation
+   * @param {Object} e - Event object
+   */
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]:
-        name === "total"
-          ? value === ""
-            ? ""
-            : parseInt(value, 10) || ""
-          : value,
-    }));
-
-    // Clear error when user starts typing
-    if (errors[name]) {
-      setErrors((prev) => ({
+    
+    // Special handling for number inputs
+    if (name === "total") {
+      // Only allow positive integers
+      const numValue = value === "" ? "" : parseInt(value, 10);
+      if (value !== "" && (isNaN(numValue) || numValue < 0)) {
+        return; // Don't update if invalid number
+      }
+      setFormData(prev => ({
         ...prev,
-        [name]: "",
+        [name]: numValue === 0 ? "" : (numValue || "") // Prevent leading zeros
+      }));
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+    }
+
+    // Clear error for the current field when user types
+    if (errors[name]) {
+      setErrors(prev => ({
+        ...prev,
+        [name]: ""
       }));
     }
   };
 
+  /**
+   * Validates the form data against database schema and business rules
+   * @returns {boolean} true if validation passes, false otherwise
+   */
   const validate = () => {
     const newErrors = {};
-    if (!formData.utilisateurId.trim())
+    const today = new Date();
+    const selectedDate = formData.dateAttribution ? new Date(formData.dateAttribution) : null;
+
+    // Validate utilisateurId - Required, must be a valid user ID
+    if (!formData.utilisateurId.trim()) {
       newErrors.utilisateurId = "Sélectionnez un utilisateur";
-    if (!formData.raison.trim()) newErrors.raison = "La raison est requise";
-    if (formData.total === "" || isNaN(formData.total) || formData.total <= 0) {
-      newErrors.total = "Veuillez entrer un nombre positif";
+    } else if (!/^[A-Z0-9-]+$/.test(formData.utilisateurId)) {
+      newErrors.utilisateurId = "ID d'utilisateur invalide";
     }
-    if (!formData.dateAttribution)
-      newErrors.dateAttribution = "La date est requise";
+
+    // Validate raison - Optional but has a max length of 255 characters
+    if (formData.raison && formData.raison.length > 255) {
+      newErrors.raison = "La raison ne doit pas dépasser 255 caractères";
+    }
+
+    // Validate total - Required, must be a positive integer
+    if (formData.total === "" || isNaN(formData.total)) {
+      newErrors.total = "Le nombre d'étoiles est requis";
+    } else if (!Number.isInteger(Number(formData.total)) || Number(formData.total) <= 0) {
+      newErrors.total = "Veuillez entrer un nombre entier positif";
+    } else if (Number(formData.total) > 1000) {
+      newErrors.total = "Le nombre d'étoiles ne peut pas dépasser 1000";
+    }
+
+    // Validate dateAttribution - Required, must be a valid date not in the future
+    if (!formData.dateAttribution) {
+      newErrors.dateAttribution = "La date d'attribution est requise";
+    } else if (isNaN(selectedDate.getTime())) {
+      newErrors.dateAttribution = "Date invalide";
+    } else if (selectedDate > today) {
+      newErrors.dateAttribution = "La date ne peut pas être dans le futur";
+    } else if (selectedDate < new Date(today.getFullYear() - 1, today.getMonth(), today.getDate())) {
+      newErrors.dateAttribution = "La date ne peut pas être antérieure à un an";
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
+  /**
+   * Handles form submission with validation
+   * @param {Event} e - Form submission event
+   */
   const onSubmit = (e) => {
     e.preventDefault();
-    if (!validate()) return;
+    
+    // Validate form before submission
+    if (!validate()) {
+      // If validation fails, scroll to the first error
+      const firstErrorField = Object.keys(errors)[0];
+      if (firstErrorField) {
+        const element = document.querySelector(`[name="${firstErrorField}"]`);
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          element.focus();
+        }
+      }
+      return;
+    }
 
+    // Prepare payload with proper data types and formatting
     const payload = {
-      id:
-        star?.id || `ETOILE_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+      id: star?.id || `ETOILE_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
       total: parseInt(formData.total, 10),
       dateAttribution: new Date(formData.dateAttribution).toISOString(),
-      raison: formData.raison.trim(),
-      utilisateurId: formData.utilisateurId,
+      raison: formData.raison ? formData.raison.trim() : null, // Optional field
+      utilisateurId: formData.utilisateurId.trim(),
     };
 
-    console.log("[StarForm] Payload envoyé:", payload);
-    handleSubmit(payload);
+    console.log("[StarForm] Payload validé:", payload);
+    
+    // Reset form after successful submission if it's a new star
+    const resetForm = !star;
+    
+    // Call the parent's handleSubmit with the payload
+    handleSubmit(payload, resetForm);
   };
 
   return (
@@ -157,7 +222,7 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
         {star ? "Modifier l'étoile" : "Nouvelle étoile"}
       </StyledDialogTitle>
 
-      <form onSubmit={onSubmit}>
+      <form onSubmit={onSubmit} noValidate>
         <DialogContent sx={{ p: 3 }}>
           {isLoading ? (
             <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
@@ -206,7 +271,7 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
                 onChange={handleChange}
                 error={!!errors.raison}
                 helperText={errors.raison || " "}
-                required
+
                 sx={{
                   "& .MuiOutlinedInput-root": {
                     borderRadius: 2,
@@ -224,10 +289,12 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
                 onChange={handleChange}
                 error={!!errors.total}
                 helperText={errors.total || "Entrez un nombre positif"}
-                required
+
                 inputProps={{
-                  min: "1",
-                  step: "1",
+                  min: 1,
+                  step: 1,
+                  inputMode: 'numeric',
+                  pattern: '[0-9]*'
                 }}
                 InputProps={{
                   endAdornment: (
@@ -258,7 +325,9 @@ const StarForm = ({ open, handleClose, handleSubmit, star }) => {
                 InputLabelProps={{
                   shrink: true,
                 }}
-                required
+                inputProps={{
+                  max: new Date().toISOString().split('T')[0] // Prevent future dates
+                }}
                 sx={{
                   "& .MuiOutlinedInput-root": {
                     borderRadius: 2,

@@ -56,38 +56,87 @@ const ChallengeForm = ({ open, handleClose, handleSubmit, challenge }) => {
   const [errors, setErrors] = useState({});
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadingUsers, setLoadingUsers] = useState(true);
+  const [usersLoaded, setUsersLoaded] = useState(false);
   const [apiError, setApiError] = useState('');
 
   // Charger la liste des utilisateurs
   useEffect(() => {
+    let isMounted = true;
+    
     const fetchUsers = async () => {
-      setLoading(true);
+      setLoadingUsers(true);
+      setUsersLoaded(false);
       try {
+        // Fetch users
         const response = await api.get('/utilisateurs');
-        setUsers(response.data);
+        const fetchedUsers = response.data || [];
+        
+        if (!isMounted) return;
+        
+        // Logs de débogage désactivés
+        
+        setUsers(fetchedUsers);
+        setUsersLoaded(true);
         setApiError('');
       } catch (error) {
-        console.error('Erreur lors du chargement des utilisateurs:', error);
-        setApiError('Impossible de charger la liste des utilisateurs');
+        console.error('Error fetching users:', error);
+        setApiError('Erreur lors du chargement des utilisateurs');
       } finally {
-        setLoading(false);
+        if (isMounted) {
+          setLoadingUsers(false);
+        }
       }
     };
     
     if (open) {
       fetchUsers();
+    } else {
+      // Reset users loaded state when closing the dialog
+      setUsersLoaded(false);
+    }
+    
+    return () => {
+      isMounted = false;
+    };
+  }, [open]);
+  
+  // Reset form when closing
+  useEffect(() => {
+    if (!open) {
+      setFormData({
+        nom: '',
+        dateDebut: null,
+        dateFin: null,
+        createurId: '',
+        statut: 'en attente',
+      });
+      setErrors({});
+      setApiError('');
     }
   }, [open]);
 
-  // Initialiser le formulaire quand il s'ouvre ou que le challenge change
+  // Initialiser le formulaire quand le challenge ou les utilisateurs changent
   useEffect(() => {
+    if (!open || !usersLoaded) return;
+    
     if (challenge) {
+      const { nom, dateDebut, dateFin, createurId, statut } = challenge;
+      
+      // Vérifier si l'utilisateur existe dans la liste
+      const userExists = users.some(user => String(user.id) === String(createurId));
+      const validCreateurId = userExists ? createurId : '';
+      
+      if (createurId && !userExists) {
+        console.warn(`User with ID ${createurId} not found in the users list`);
+      }
+      
       setFormData({
-        nom: challenge.nom || '',
-        dateDebut: challenge.dateDebut ? new Date(challenge.dateDebut) : null,
-        dateFin: challenge.dateFin ? new Date(challenge.dateFin) : null,
-        createurId: challenge.createurId || '',
-        statut: challenge.statut || 'en attente',
+        nom: nom || '',
+        dateDebut: dateDebut ? new Date(dateDebut) : null,
+        dateFin: dateFin ? new Date(dateFin) : null,
+        createurId: validCreateurId,
+        statut: statut || 'en attente',
       });
     } else {
       setFormData({
@@ -98,9 +147,7 @@ const ChallengeForm = ({ open, handleClose, handleSubmit, challenge }) => {
         statut: 'en attente',
       });
     }
-    setErrors({});
-    setApiError('');
-  }, [challenge, open]);
+  }, [open, challenge, users, usersLoaded]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -133,45 +180,111 @@ const ChallengeForm = ({ open, handleClose, handleSubmit, challenge }) => {
     }
   };
 
+  // Fonction de validation des champs
+  const validateField = (name, value) => {
+    switch (name) {
+      case 'nom':
+        if (!value || value.trim().length === 0) {
+          return 'Le titre est requis';
+        }
+        if (value.trim().length < 3) {
+          return 'Le titre doit contenir au moins 3 caractères';
+        }
+        if (value.length > 100) {
+          return 'Le titre ne doit pas dépasser 100 caractères';
+        }
+        return '';
+        
+      case 'dateDebut':
+        if (!value) {
+          return 'La date de début est requise';
+        }
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        if (value < today) {
+          return 'La date de début ne peut pas être dans le passé';
+        }
+        return '';
+        
+      case 'dateFin':
+        if (!value) {
+          return 'La date de fin est requise';
+        }
+        if (formData.dateDebut && value < formData.dateDebut) {
+          return 'La date de fin doit être postérieure à la date de début';
+        }
+        return '';
+        
+      case 'createurId':
+        if (!value) {
+          return 'Veuillez sélectionner un créateur';
+        }
+        if (!users.some(user => user.id === value)) {
+          return 'Créateur invalide';
+        }
+        return '';
+        
+      case 'statut':
+        if (!['en cours', 'terminé', 'en attente'].includes(value)) {
+          return 'Veuillez sélectionner un statut valide';
+        }
+        return '';
+        
+      default:
+        return '';
+    }
+  };
+  
+  // Validation du formulaire complet
   const validateForm = () => {
     const newErrors = {};
+    let isValid = true;
     
-    // Validation du nom
-    if (!formData.nom || formData.nom.trim().length < 3) {
-      newErrors.nom = 'Le titre doit contenir au moins 3 caractères';
-    } else if (formData.nom.length > 100) {
-      newErrors.nom = 'Le titre ne doit pas dépasser 100 caractères';
-    }
+    // Valider chaque champ
+    Object.keys(formData).forEach(field => {
+      const error = validateField(field, formData[field]);
+      if (error) {
+        newErrors[field] = error;
+        isValid = false;
+      }
+    });
     
-    // Validation des dates
-    if (!formData.dateDebut) {
-      newErrors.dateDebut = 'La date de début est requise';
-    }
-    
-    if (!formData.dateFin) {
-      newErrors.dateFin = 'La date de fin est requise';
-    } else if (formData.dateDebut && formData.dateFin < formData.dateDebut) {
+    // Validation croisée des dates
+    if (formData.dateDebut && formData.dateFin && formData.dateFin < formData.dateDebut) {
       newErrors.dateFin = 'La date de fin doit être postérieure à la date de début';
-    }
-    
-    // Validation du créateur
-    if (!formData.createurId) {
-      newErrors.createurId = 'Veuillez sélectionner un créateur';
-    }
-    
-    // Validation du statut
-    if (!['en cours', 'terminé', 'en attente'].includes(formData.statut)) {
-      newErrors.statut = 'Veuillez sélectionner un statut valide';
+      isValid = false;
     }
     
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return isValid;
+  };
+
+  // Réinitialiser le formulaire
+  const resetForm = () => {
+    setFormData({
+      nom: '',
+      dateDebut: null,
+      dateFin: null,
+      createurId: '',
+      statut: 'en attente',
+    });
+    setErrors({});
+    setApiError('');
   };
 
   const handleFormSubmit = async (e) => {
     e.preventDefault();
     
     if (!validateForm()) {
+      // Faire défiler jusqu'au premier champ en erreur
+      const firstErrorField = Object.keys(errors)[0];
+      if (firstErrorField) {
+        const element = document.querySelector(`[name="${firstErrorField}"]`);
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          element.focus({ preventScroll: true });
+        }
+      }
       return;
     }
     
@@ -190,10 +303,32 @@ const ChallengeForm = ({ open, handleClose, handleSubmit, challenge }) => {
     try {
       setLoading(true);
       await handleSubmit(payload);
+      
+      // Réinitialiser le formulaire après une soumission réussie
+      if (!challenge) {
+        resetForm();
+      }
+      
       handleClose();
     } catch (error) {
       console.error('Erreur lors de la soumission du formulaire:', error);
-      setApiError(error.response?.data?.message || 'Une erreur est survenue lors de la sauvegarde');
+      
+      // Gestion des erreurs spécifiques
+      let errorMessage = 'Une erreur est survenue lors de la sauvegarde';
+      if (error.response) {
+        if (error.response.status === 400) {
+          errorMessage = 'Données invalides. Veuillez vérifier les champs.';
+        } else if (error.response.status === 401 || error.response.status === 403) {
+          errorMessage = 'Vous n\'êtes pas autorisé à effectuer cette action';
+        } else if (error.response.data?.message) {
+          errorMessage = error.response.data.message;
+        }
+      }
+      
+      setApiError(errorMessage);
+      
+      // Faire défiler vers le haut pour afficher l'erreur
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setLoading(false);
     }
@@ -239,7 +374,7 @@ const ChallengeForm = ({ open, handleClose, handleSubmit, challenge }) => {
                 helperText={errors.nom}
                 variant="outlined"
                 disabled={loading}
-                required
+
               />
             </StyledFormControl>
             
@@ -254,8 +389,7 @@ const ChallengeForm = ({ open, handleClose, handleSubmit, challenge }) => {
                       fullWidth: true,
                       error: !!errors.dateDebut,
                       helperText: errors.dateDebut,
-                      disabled: loading,
-                      required: true
+                      disabled: loading
                     }
                   }}
                 />
@@ -272,8 +406,7 @@ const ChallengeForm = ({ open, handleClose, handleSubmit, challenge }) => {
                       fullWidth: true,
                       error: !!errors.dateFin,
                       helperText: errors.dateFin,
-                      disabled: loading || !formData.dateDebut,
-                      required: true
+                      disabled: loading || !formData.dateDebut
                     }
                   }}
                 />
@@ -286,22 +419,48 @@ const ChallengeForm = ({ open, handleClose, handleSubmit, challenge }) => {
                 <Select
                   labelId="createur-label"
                   name="createurId"
-                  value={formData.createurId}
+                  value={usersLoaded ? formData.createurId : ''}
                   onChange={handleChange}
                   label="Créateur"
-                  disabled={loading || users.length === 0}
-                  required
+                  disabled={loading || loadingUsers || users.length === 0}
+                  error={!!errors.createurId}
+                  renderValue={(selected) => {
+                    if (!selected) return <em>Sélectionner un créateur</em>;
+                    const selectedUser = users.find(user => String(user.id) === String(selected));
+
+                    if (!selectedUser) return 'Utilisateur inconnu';
+                    // Vérifier si l'objet a une propriété 'utilisateur' imbriquée
+                    if (selectedUser.utilisateur) {
+                      const { nom, prenom } = selectedUser.utilisateur;
+                      return `${nom || ''} ${prenom || ''}`.trim();
+                    }
+                    // Sinon, essayer directement sur l'objet
+                    return `${selectedUser.nom || ''} ${selectedUser.prenom || ''}`.trim();
+                  }}
                 >
-                  {loading ? (
+                  {loadingUsers ? (
                     <MenuItem disabled>Chargement des utilisateurs...</MenuItem>
                   ) : users.length === 0 ? (
                     <MenuItem disabled>Aucun utilisateur disponible</MenuItem>
                   ) : (
-                    users.map((user) => (
-                      <MenuItem key={user.id} value={user.id}>
-                        {user.nom} {user.prenom ? `(${user.prenom})` : ''}
-                      </MenuItem>
-                    ))
+                    [
+                      <MenuItem key="empty" value="">
+                        <em>Sélectionner un créateur</em>
+                      </MenuItem>,
+                      ...users.map((user) => {
+
+                        // Vérifier si l'utilisateur a une propriété 'utilisateur' imbriquée
+                        const displayName = user.utilisateur 
+                          ? `${user.utilisateur.nom || ''} ${user.utilisateur.prenom || ''}`.trim()
+                          : `${user.nom || ''} ${user.prenom || ''}`.trim();
+                        
+                        return (
+                          <MenuItem key={user.id} value={user.id}>
+                            {displayName || `Utilisateur ${user.id}`}
+                          </MenuItem>
+                        );
+                      })
+                    ]
                   )}
                 </Select>
                 {errors.createurId && (
@@ -318,7 +477,7 @@ const ChallengeForm = ({ open, handleClose, handleSubmit, challenge }) => {
                   onChange={handleChange}
                   label="Statut"
                   disabled={loading}
-                  required
+  
                 >
                   <MenuItem value="en attente">En attente</MenuItem>
                   <MenuItem value="en cours">En cours</MenuItem>

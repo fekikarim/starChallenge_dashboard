@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '@mui/material/styles';
 import api from '../utils/api';
+import DeleteConfirmationDialog from '../components/DeleteConfirmationDialog';
 import { 
   Box, 
   Button, 
@@ -101,8 +102,11 @@ const Users = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [open, setOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState(null);
+  const [deleteInProgress, setDeleteInProgress] = useState(false);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
@@ -200,30 +204,33 @@ const Users = () => {
     }
   };
 
-  const handleDelete = async (userId) => {
-    if (!userId) {
+  const handleDeleteClick = (userId) => {
+    setSelectedUserId(userId);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedUserId) {
       console.error('Tentative de suppression sans ID utilisateur');
-      alert('Erreur : ID utilisateur manquant');
+      setError('Erreur : ID utilisateur manquant');
+      setDeleteDialogOpen(false);
       return;
     }
 
-    if (!window.confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ? Cette action est irréversible.')) {
-      return; // Annuler si l'utilisateur ne confirme pas
-    }
-
+    setDeleteInProgress(true);
+    
     try {
-      console.log(`Tentative de suppression de l'utilisateur avec l'ID: ${userId}`);
-      const response = await api.delete(`/utilisateurs/${userId}`);
+      console.log(`Tentative de suppression de l'utilisateur avec l'ID: ${selectedUserId}`);
+      const response = await api.delete(`/utilisateurs/${selectedUserId}`);
       
       if (response.data && response.data.success) {
         console.log('Utilisateur supprimé avec succès:', response.data);
-        // Afficher un message de succès
-        alert('Utilisateur supprimé avec succès');
         // Actualiser la liste des utilisateurs
         await fetchUsers();
+        setError('');
       } else {
         console.error('Réponse inattendue du serveur lors de la suppression:', response);
-        alert('Erreur lors de la suppression de l\'utilisateur : Réponse inattendue du serveur');
+        setError('Erreur lors de la suppression de l\'utilisateur : Réponse inattendue du serveur');
       }
     } catch (error) {
       console.error("Erreur lors de la suppression de l'utilisateur :", error);
@@ -251,11 +258,19 @@ const Users = () => {
         errorMessage = 'Aucune réponse du serveur. Vérifiez votre connexion.';
       }
       
-      alert(`Erreur : ${errorMessage}`);
+      setError(errorMessage);
+    } finally {
+      setDeleteInProgress(false);
+      setDeleteDialogOpen(false);
+      setSelectedUserId(null);
     }
   };
 
-  // Format role for display
+  const handleDeleteCancel = () => {
+    setDeleteDialogOpen(false);
+    setSelectedUserId(null);
+  };
+
   const formatRole = (role) => {
     const roles = {
       admin: 'Administrateur',
@@ -444,7 +459,7 @@ const Users = () => {
                         </Tooltip>
                         <Tooltip title="Supprimer">
                           <IconButton 
-                            onClick={() => handleDelete(user.id)}
+                            onClick={() => handleDeleteClick(user.id)}
                             size="small"
                             sx={{ color: 'error.main' }}
                           >
@@ -543,6 +558,19 @@ const Users = () => {
         handleClose={handleClose} 
         handleSubmit={handleSubmit} 
         user={selectedUser} 
+      />
+
+      {/* Boîte de dialogue de confirmation de suppression */}
+      <DeleteConfirmationDialog
+        open={deleteDialogOpen}
+        onClose={handleDeleteCancel}
+        onConfirm={handleDeleteConfirm}
+        title="Confirmer la suppression"
+        message="Êtes-vous sûr de vouloir supprimer cet utilisateur ? Cette action est irréversible."
+        confirmText={deleteInProgress ? 'Suppression en cours...' : 'Supprimer'}
+        cancelText="Annuler"
+        itemName={selectedUserId ? `ID: ${selectedUserId}` : ''}
+        disabled={deleteInProgress}
       />
     </StyledContainer>
   );

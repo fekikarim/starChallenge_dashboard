@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useTheme } from "@mui/material/styles";
 import api from "../utils/api";
+import DeleteConfirmationDialog from "../components/DeleteConfirmationDialog";
 import {
   Box,
   Button,
@@ -86,11 +87,14 @@ const Rewards = () => {
   const theme = useTheme();
   const [rewards, setRewards] = useState([]);
   const [open, setOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [rewardToDelete, setRewardToDelete] = useState(null);
   const [selectedReward, setSelectedReward] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [filteredRewards, setFilteredRewards] = useState([]);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchRewards = async () => {
     try {
@@ -142,19 +146,23 @@ const Rewards = () => {
     }
   };
 
-  const handleDelete = async (rewardId) => {
-    if (
-      window.confirm("Êtes-vous sûr de vouloir supprimer cette récompense ?")
-    ) {
-      try {
-        await api.delete(`/recompenses/${rewardId}`);
-        fetchRewards();
-      } catch (error) {
-        console.error(
-          "Erreur lors de la suppression de la récompense :",
-          error
-        );
-      }
+  const handleDeleteClick = (reward) => {
+    setRewardToDelete(reward);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!rewardToDelete) return;
+    
+    setIsDeleting(true);
+    try {
+      await api.delete(`/recompenses/${rewardToDelete.id}`);
+      fetchRewards();
+      setDeleteDialogOpen(false);
+    } catch (error) {
+      console.error("Erreur lors de la suppression de la récompense :", error);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -337,13 +345,17 @@ const Rewards = () => {
                             </Tooltip>
                             <Tooltip title="Supprimer">
                               <IconButton
-                                onClick={() => handleDelete(reward.id)}
+                                onClick={() => handleDeleteClick(reward)}
                                 size="small"
+                                disabled={isDeleting}
                                 sx={{
                                   color: "error.main",
                                   "&:hover": {
                                     backgroundColor:
                                       theme.palette.error.light + "22",
+                                  },
+                                  '&.Mui-disabled': {
+                                    color: theme.palette.action.disabled,
                                   },
                                 }}
                               >
@@ -480,6 +492,25 @@ const Rewards = () => {
         handleClose={handleClose}
         handleSubmit={handleSubmit}
         reward={selectedReward}
+      />
+      {/* Delete Confirmation Dialog */}
+      <DeleteConfirmationDialog
+        open={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+        onConfirm={handleConfirmDelete}
+        title="Supprimer la récompense"
+        content={
+          <>
+            Êtes-vous sûr de vouloir supprimer la récompense <strong>"{rewardToDelete?.type}"</strong> ?
+            <br />
+            Cette action est irréversible.
+          </>
+        }
+        confirmText={isDeleting ? "Suppression en cours..." : "Supprimer"}
+        confirmButtonProps={{
+          disabled: isDeleting,
+          loading: isDeleting,
+        }}
       />
     </StyledContainer>
   );

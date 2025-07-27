@@ -96,36 +96,102 @@ const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
     setErrors({});
   }, [performance]);
 
-  // Form validation
-  const validate = () => {
+    // Validation rules
+  const validateField = (name, value) => {
+    switch (name) {
+      case 'participantId':
+        if (!value || (typeof value === 'string' && !value.trim())) {
+          return 'Le participant est requis';
+        }
+        if (!participants.some(p => p.id === value)) {
+          return 'Participant invalide';
+        }
+        return '';
+        
+      case 'critereId':
+        if (!value || (typeof value === 'string' && !value.trim())) {
+          return 'Le critère est requis';
+        }
+        if (!criteria.some(c => c.id === value)) {
+          return 'Critère invalide';
+        }
+        return '';
+        
+      case 'valeur':
+        if (value === '' || value === null || value === undefined) {
+          return 'La valeur est requise';
+        }
+        const numValue = parseFloat(value);
+        if (isNaN(numValue)) {
+          return 'Veuillez entrer un nombre valide';
+        }
+        if (numValue < 0) {
+          return 'La valeur ne peut pas être négative';
+        }
+        return '';
+        
+      case 'rang':
+        if (value === '' || value === null || value === undefined) {
+          return 'Le rang est requis';
+        }
+        const intValue = parseInt(value, 10);
+        if (isNaN(intValue) || !Number.isInteger(parseFloat(value))) {
+          return 'Le rang doit être un nombre entier';
+        }
+        if (intValue <= 0) {
+          return 'Le rang doit être supérieur à zéro';
+        }
+        return '';
+        
+      default:
+        return '';
+    }
+  };
+
+  // Validate all fields
+  const validateForm = () => {
     const newErrors = {};
+    let isValid = true;
     
-    if (!formData.participantId || (typeof formData.participantId === 'string' && !formData.participantId.trim())) {
-      newErrors.participantId = 'Veuillez sélectionner un participant';
-    }
+    // Validate each field
+    Object.keys(formData).forEach(field => {
+      const error = validateField(field, formData[field]);
+      if (error) {
+        newErrors[field] = error;
+        isValid = false;
+      }
+    });
     
-    if (!formData.critereId || (typeof formData.critereId === 'string' && !formData.critereId.trim())) {
-      newErrors.critereId = 'Veuillez sélectionner un critère';
-    }
-    
-    const valeur = parseFloat(formData.valeur);
-    if (isNaN(valeur) || valeur <= 0) {
-      newErrors.valeur = 'Veuillez entrer une valeur valide (nombre positif)';
-    }
-    
-    const rang = parseInt(formData.rang);
-    if (isNaN(rang) || rang <= 0 || !Number.isInteger(rang)) {
-      newErrors.rang = 'Veuillez entrer un rang valide (nombre entier positif)';
-    }
+    // Additional cross-field validation can be added here
     
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return isValid;
+  };
+  
+  // Validate single field
+  const validateFieldOnBlur = (name) => {
+    const error = validateField(name, formData[name]);
+    setErrors(prev => ({
+      ...prev,
+      [name]: error || ''
+    }));
+  };
+
+  // Reset form to initial state
+  const resetForm = () => {
+    setFormData({
+      participantId: '',
+      critereId: '',
+      valeur: '',
+      rang: '',
+    });
+    setErrors({});
   };
 
   const handleFormSubmit = async (e) => {
     e.preventDefault();
     
-    if (!validate()) {
+    if (!validateForm()) {
       return;
     }
     
@@ -137,11 +203,15 @@ const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
         participantId: formData.participantId,
         valeur: parseFloat(formData.valeur),
         rang: parseInt(formData.rang, 10),
-        details: JSON.stringify({ critereId: formData.critereId })
+        details: JSON.stringify({ 
+          critereId: formData.critereId,
+          dateCreation: new Date().toISOString()
+        })
       };
       
       console.log('[PerformanceForm] Payload envoyé:', payload);
       await handleSubmit(payload);
+      resetForm(); // Reset form after successful submission
       handleClose();
     } catch (error) {
       console.error('Erreur lors de la soumission du formulaire:', error);
@@ -152,12 +222,20 @@ const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
   
   const handleInputChange = (e) => {
     const { name, value } = e.target;
+    
+    // Special handling for number fields
+    let processedValue = value;
+    if (name === 'valeur' || name === 'rang') {
+      // Allow empty string for controlled input, otherwise parse as number
+      processedValue = value === '' ? '' : value;
+    }
+    
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'valeur' || name === 'rang' ? (value === '' ? '' : parseFloat(value) || '') : value
+      [name]: processedValue
     }));
     
-    // Clear error when user starts typing
+    // Clear error for the current field if it exists
     if (errors[name]) {
       setErrors(prev => ({
         ...prev,
@@ -204,164 +282,115 @@ const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
         {performance ? "Modifier la performance" : "Ajouter une performance"}
       </StyledDialogTitle>
       
-      <form onSubmit={handleFormSubmit}>
+      <form onSubmit={handleFormSubmit} noValidate>
         <DialogContent sx={{ p: 3 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <FormControl 
-              fullWidth 
-              variant="outlined"
-              error={!!errors.participantId}
-              required
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  borderRadius: 2,
-                },
-              }}
-            >
+            <FormControl fullWidth error={!!errors.participantId} required>
               <InputLabel>Participant</InputLabel>
               <Select
                 name="participantId"
                 value={formData.participantId}
                 onChange={handleInputChange}
+                onBlur={() => validateFieldOnBlur('participantId')}
                 label="Participant"
-                MenuProps={{
-                  PaperProps: {
-                    style: {
-                      maxHeight: 300,
-                    },
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
                   },
                 }}
               >
+                <MenuItem value="">
+                  <em>Sélectionner un participant</em>
+                </MenuItem>
                 {participants.map((participant) => (
                   <MenuItem key={participant.id} value={participant.id}>
-                    <Box>
-                      <Typography variant="body1">
-                        {participant.nom} {participant.prenom}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        ID: {participant.id}
-                      </Typography>
-                    </Box>
+                    {participant.nom} ({participant.id})
                   </MenuItem>
                 ))}
               </Select>
               {errors.participantId && (
-                <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5, display: 'block' }}>
+                <Typography variant="caption" color="error" sx={{ mt: 1, display: 'block' }}>
                   {errors.participantId}
                 </Typography>
               )}
             </FormControl>
 
-            <FormControl 
-              fullWidth 
-              variant="outlined"
-              error={!!errors.critereId}
-              required
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  borderRadius: 2,
-                },
-              }}
-            >
+            <FormControl fullWidth error={!!errors.critereId} required>
               <InputLabel>Critère</InputLabel>
               <Select
                 name="critereId"
                 value={formData.critereId}
                 onChange={handleInputChange}
+                onBlur={() => validateFieldOnBlur('critereId')}
                 label="Critère"
-                MenuProps={{
-                  PaperProps: {
-                    style: {
-                      maxHeight: 300,
-                    },
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
                   },
                 }}
               >
+                <MenuItem value="">
+                  <em>Sélectionner un critère</em>
+                </MenuItem>
                 {criteria.map((critere) => (
                   <MenuItem key={critere.id} value={critere.id}>
-                    <Box>
-                      <Typography variant="body1">
-                        {critere.nom}
-                      </Typography>
-                      {critere.description && (
-                        <Typography variant="caption" color="text.secondary">
-                          {critere.description.substring(0, 60)}{critere.description.length > 60 ? '...' : ''}
-                        </Typography>
-                      )}
-                    </Box>
+                    {critere.nom} (Poids: {critere.poids})
                   </MenuItem>
                 ))}
               </Select>
               {errors.critereId && (
-                <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5, display: 'block' }}>
+                <Typography variant="caption" color="error" sx={{ mt: 1, display: 'block' }}>
                   {errors.critereId}
                 </Typography>
               )}
             </FormControl>
 
-            <Box sx={{ display: 'flex', gap: 2 }}>
-              <TextField
-                name="valeur"
-                label="Valeur"
-                type="number"
-                fullWidth
-                variant="outlined"
-                value={formData.valeur}
-                onChange={handleInputChange}
-                error={!!errors.valeur}
-                helperText={errors.valeur || 'La note attribuée au participant pour ce critère'}
-                required
-                inputProps={{
-                  step: '0.1',
+            <TextField
+              name="valeur"
+              label="Valeur"
+              type="number"
+              value={formData.valeur}
+              onChange={handleInputChange}
+              onBlur={() => validateFieldOnBlur('valeur')}
+              error={!!errors.valeur}
+              helperText={errors.valeur || 'Entrez une valeur numérique positive'}
+              InputProps={{
+                endAdornment: <InputAdornment position="end">points</InputAdornment>,
+                inputProps: {
+                  step: '0.01',
                   min: '0',
-                }}
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <Typography variant="caption" color="text.secondary">
-                        points
-                      </Typography>
-                    </InputAdornment>
-                  ),
-                }}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 2,
-                  },
-                }}
-              />
+                },
+              }}
+              fullWidth
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                },
+              }}
+            />
 
-              <TextField
-                name="rang"
-                label="Rang"
-                type="number"
-                fullWidth
-                variant="outlined"
-                value={formData.rang}
-                onChange={handleInputChange}
-                error={!!errors.rang}
-                helperText={errors.rang || 'Position du participant pour ce critère'}
-                required
-                inputProps={{
+            <TextField
+              name="rang"
+              label="Rang"
+              type="number"
+              value={formData.rang}
+              onChange={handleInputChange}
+              onBlur={() => validateFieldOnBlur('rang')}
+              error={!!errors.rang}
+              helperText={errors.rang || 'Entrez un nombre entier positif'}
+              InputProps={{
+                inputProps: {
                   min: '1',
                   step: '1',
-                }}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <Typography variant="caption" color="text.secondary">
-                        #
-                      </Typography>
-                    </InputAdornment>
-                  ),
-                }}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 2,
-                  },
-                }}
-              />
-            </Box>
+                },
+              }}
+              fullWidth
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                },
+              }}
+            />
           </Box>
         </DialogContent>
         
@@ -411,7 +440,7 @@ const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
             {performance ? 'Mettre à jour' : 'Créer la performance'}
           </Button>
         </DialogActions>
-      </form>
+      </form>      
     </Dialog>
   );
 };

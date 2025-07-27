@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Dialog,
   DialogContent,
@@ -14,8 +14,48 @@ import {
   styled,
   MenuItem,
   DialogTitle,
+  FormHelperText,
 } from "@mui/material";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
+import { fr } from 'date-fns/locale';
+import PropTypes from 'prop-types';
 import api from "../utils/api";
+
+// Validation rules
+const validateField = (name, value, formData) => {
+  switch (name) {
+    case 'type':
+      if (!value) return 'Le type est requis';
+      if (value.length < 3) return 'Le type doit contenir au moins 3 caractères';
+      if (value.length > 50) return 'Le type ne doit pas dépasser 50 caractères';
+      return '';
+    case 'description':
+      if (!value) return 'La description est requise';
+      if (value.length < 10) return 'La description doit contenir au moins 10 caractères';
+      if (value.length > 500) return 'La description ne doit pas dépasser 500 caractères';
+      return '';
+    case 'palierId':
+      if (!value) return 'Le palier est requis';
+      return '';
+    case 'dateAttribution':
+      if (!value) return 'La date d\'attribution est requise';
+      if (new Date(value) < new Date().setHours(0, 0, 0, 0)) return 'La date ne peut pas être dans le passé';
+      return '';
+    default:
+      return '';
+  }
+};
+
+const validateForm = (formData) => {
+  const errors = {};
+  Object.keys(formData).forEach(field => {
+    const error = validateField(field, formData[field], formData);
+    if (error) errors[field] = error;
+  });
+  return errors;
+};
 
 // Styles personnalisés
 const StyledDialogTitle = styled(DialogTitle)(({ theme }) => ({
@@ -34,9 +74,10 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
     type: "",
     description: "",
     palierId: "",
-    dateAttribution: "",
+    dateAttribution: null,
   });
   const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({});
   const [tiers, setTiers] = useState([]);
 
   useEffect(() => {
@@ -58,51 +99,109 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
         description: reward.description || "",
         palierId: reward.palierId || "",
         dateAttribution: reward.dateAttribution
-          ? new Date(reward.dateAttribution).toISOString().split("T")[0]
-          : "",
+          ? new Date(reward.dateAttribution)
+          : null,
       });
     } else {
       setFormData({
         type: "",
         description: "",
         palierId: "",
-        dateAttribution: "",
+        dateAttribution: null,
       });
     }
     setErrors({});
+    setTouched({});
   }, [reward]);
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    setErrors({ ...errors, [e.target.name]: "" });
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+    
+    // Only validate if the field has been touched
+    if (touched[name]) {
+      setErrors(prev => ({
+        ...prev,
+        [name]: validateField(name, value, { ...formData, [name]: value })
+      }));
+    }
   };
 
-  // Validation avancée
-  const validate = () => {
-    const newErrors = {};
-    if (!formData.type) newErrors.type = "Type requis";
-    if (!formData.description) newErrors.description = "Description requise";
-    if (!formData.palierId) newErrors.palierId = "Palier requis";
-    if (!formData.dateAttribution)
-      newErrors.dateAttribution = "Date d'attribution requise";
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+  const handleDateChange = (date) => {
+    setFormData(prev => ({
+      ...prev,
+      dateAttribution: date
+    }));
+    
+    if (touched.dateAttribution) {
+      setErrors(prev => ({
+        ...prev,
+        dateAttribution: validateField('dateAttribution', date, { ...formData, dateAttribution: date })
+      }));
+    }
   };
+
+  const handleBlur = (e) => {
+    const { name } = e.target;
+    setTouched(prev => ({ ...prev, [name]: true }));
+    
+    // Validate the field when it loses focus
+    setErrors(prev => ({
+      ...prev,
+      [name]: validateField(name, formData[name], formData)
+    }));
+  };
+
+  const isFormValid = useCallback(() => {
+    const formErrors = validateForm(formData);
+    return Object.keys(formErrors).length === 0;
+  }, [formData]);
 
   const onSubmit = (e) => {
     e.preventDefault();
-    if (!validate()) return;
+    
+    // Mark all fields as touched to show all errors
+    const newTouched = {};
+    Object.keys(formData).forEach(field => {
+      newTouched[field] = true;
+    });
+    setTouched(newTouched);
+    
+    // Validate all fields
+    const formErrors = validateForm(formData);
+    setErrors(formErrors);
+    
+    if (Object.keys(formErrors).length > 0) {
+      return; // Don't submit if there are errors
+    }
+    
     const payload = {
       id:
         reward && reward.id
           ? reward.id
           : `RECOMP_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
-      type: formData.type,
-      description: formData.description,
-      dateAttribution: new Date(formData.dateAttribution).toISOString(),
+      type: formData.type.trim(),
+      description: formData.description.trim(),
+      dateAttribution: formData.dateAttribution ? new Date(formData.dateAttribution).toISOString() : null,
       palierId: formData.palierId,
     };
+    
     handleSubmit(payload);
+    
+    // Reset form if it's a new reward
+    if (!reward) {
+      setFormData({
+        type: "",
+        description: "",
+        palierId: "",
+        dateAttribution: null,
+      });
+      setTouched({});
+      setErrors({});
+    }
   };
 
   return (
@@ -128,29 +227,29 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
             autoFocus
             margin="dense"
             name="type"
-            label="Type"
+            label="Type *"
             type="text"
             fullWidth
             value={formData.type}
             onChange={handleChange}
-            error={!!errors.type}
-            helperText={errors.type}
-            required
+            onBlur={handleBlur}
+            error={touched.type && !!errors.type}
+            helperText={touched.type ? errors.type : " "}
             sx={{ mb: 2, borderRadius: 2 }}
           />
           <TextField
             margin="dense"
             name="description"
-            label="Description"
+            label="Description *"
             type="text"
             fullWidth
             multiline
             rows={4}
             value={formData.description}
             onChange={handleChange}
-            error={!!errors.description}
-            helperText={errors.description}
-            required
+            onBlur={handleBlur}
+            error={touched.description && !!errors.description}
+            helperText={touched.description ? errors.description : " "}
             sx={{ mb: 2, borderRadius: 2 }}
           />
           <FormControl
@@ -164,8 +263,9 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
               name="palierId"
               value={formData.palierId}
               onChange={handleChange}
-              required
-              label="Palier"
+              onBlur={handleBlur}
+              error={touched.palierId && !!errors.palierId}
+              label="Palier *"
             >
               {tiers.map((tier) => (
                 <MenuItem key={tier.id} value={tier.id}>
@@ -179,20 +279,25 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
               </Typography>
             )}
           </FormControl>
-          <TextField
-            margin="dense"
-            name="dateAttribution"
-            label="Date d'attribution"
-            type="date"
-            fullWidth
-            value={formData.dateAttribution}
-            onChange={handleChange}
-            error={!!errors.dateAttribution}
-            helperText={errors.dateAttribution}
-            InputLabelProps={{ shrink: true }}
-            required
-            sx={{ borderRadius: 2 }}
-          />
+          <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={fr}>
+            <DatePicker
+              label="Date d'attribution *"
+              value={formData.dateAttribution}
+              onChange={handleDateChange}
+              onBlur={() => handleBlur({ target: { name: 'dateAttribution' } })}
+              slotProps={{
+                textField: {
+                  fullWidth: true,
+                  margin: 'dense',
+                  error: touched.dateAttribution && !!errors.dateAttribution,
+                  helperText: touched.dateAttribution ? errors.dateAttribution : ' ',
+                  sx: { mt: 1, mb: 1 }
+                }
+              }}
+              minDate={new Date()}
+              format="dd/MM/yyyy"
+            />
+          </LocalizationProvider>
         </DialogContent>
         <DialogActions
           sx={{
@@ -220,7 +325,16 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
             type="submit"
             variant="contained"
             color="primary"
-            sx={{ borderRadius: 2, px: 3, fontWeight: 600 }}
+            disabled={!isFormValid()}
+            sx={{ 
+              borderRadius: 2, 
+              px: 3, 
+              fontWeight: 600,
+              '&:disabled': {
+                backgroundColor: theme.palette.action.disabled,
+                color: theme.palette.text.disabled,
+              },
+            }}
           >
             Soumettre
           </Button>
@@ -228,6 +342,19 @@ const RewardForm = ({ open, handleClose, handleSubmit, reward }) => {
       </form>
     </Dialog>
   );
+};
+
+RewardForm.propTypes = {
+  open: PropTypes.bool.isRequired,
+  handleClose: PropTypes.func.isRequired,
+  handleSubmit: PropTypes.func.isRequired,
+  reward: PropTypes.shape({
+    id: PropTypes.string,
+    type: PropTypes.string,
+    description: PropTypes.string,
+    palierId: PropTypes.string,
+    dateAttribution: PropTypes.string,
+  }),
 };
 
 export default RewardForm;
