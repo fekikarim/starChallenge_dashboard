@@ -87,6 +87,35 @@ const Layout = () => {
     };
   }, [scrolled]);
 
+  // Effet pour gérer le style overflow du body de manière plus robuste
+  useEffect(() => {
+    // Ne rien faire côté serveur
+    if (typeof window === 'undefined') return;
+    
+    // Fonction pour gérer le style du body
+    const updateBodyStyle = (isOpen) => {
+      if (isOpen && window.innerWidth < 600) {
+        // Si le menu est ouvert sur mobile, on empêche le scroll du body
+        document.body.style.overflow = 'hidden';
+        // On ajoute une classe pour faciliter le débogage
+        document.body.classList.add('menu-open-no-scroll');
+      } else {
+        // Sinon, on laisse le navigateur gérer le scroll
+        document.body.style.overflow = '';
+        document.body.classList.remove('menu-open-no-scroll');
+      }
+    };
+    
+    // Mettre à jour le style initial
+    updateBodyStyle(mobileOpen);
+    
+    // Nettoyer lors du démontage
+    return () => {
+      document.body.style.overflow = '';
+      document.body.classList.remove('menu-open-no-scroll');
+    };
+  }, [mobileOpen]);
+
   const handleDrawerToggle = useCallback(() => {
     setMobileOpen(prev => !prev);
   }, []);
@@ -282,27 +311,32 @@ const Layout = () => {
                 anchorEl={anchorEl}
                 open={Boolean(anchorEl)}
                 onClose={handleMenuClose}
-                onClick={handleMenuClose}
-                transitionDuration={150}
-                disableScrollLock={true}
-                disablePortal={true}
-                disableAutoFocusItem={true}
-                disableAutoFocus={true}
-                disableEnforceFocus={true}
-                componentsProps={{
-                  backdrop: {
-                    style: {
-                      backgroundColor: 'transparent',
-                    },
+                onClick={(e) => {
+                  // Ne pas fermer le menu si on clique sur un sous-élément
+                  if (e.target.closest('.MuiMenuItem-root, .MuiListItemIcon-root, .MuiTypography-root')) {
+                    return;
+                  }
+                  handleMenuClose();
+                }}
+                transitionDuration={0}
+                disableScrollLock={false}
+                disablePortal={false}
+                disableAutoFocusItem={false}
+                disableAutoFocus={false}
+                disableEnforceFocus={false}
+                MenuListProps={{
+                  'aria-labelledby': 'user-menu-button',
+                  sx: {
+                    p: 1,
                   },
                 }}
                 PaperProps={{
-                  elevation: 0,
+                  elevation: 4,
                   sx: {
                     overflow: 'visible',
-                    filter: 'drop-shadow(0px 2px 8px rgba(0,0,0,0.1))',
                     mt: 1.5,
                     minWidth: 200,
+                    borderRadius: 2,
                     '& .MuiAvatar-root': {
                       width: 32,
                       height: 32,
@@ -328,6 +362,11 @@ const Layout = () => {
                 }}
                 transformOrigin={{ horizontal: 'right', vertical: 'top' }}
                 anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+                sx={{
+                  '& .MuiPaper-root': {
+                    transform: 'none !important',
+                  },
+                }}
               >
                 <Box sx={{ px: 2, py: 1 }}>
                   <Typography variant="subtitle2" fontWeight={600}>Admin User</Typography>
