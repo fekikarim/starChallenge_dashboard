@@ -98,9 +98,22 @@ const Rewards = () => {
 
   const fetchRewards = async () => {
     try {
-      const response = await api.get("/recompenses");
-      setRewards(response.data);
-      setFilteredRewards(response.data);
+      const [rewardsRes, tiersRes] = await Promise.all([
+        api.get("/recompenses"),
+        api.get("/paliers")
+      ]);
+
+      // Enrichir les données des récompenses avec les noms des paliers
+      const enrichedRewards = rewardsRes.data.map(reward => {
+        const tier = tiersRes.data.find(t => t.id === reward.palierId);
+        return {
+          ...reward,
+          tierName: tier ? tier.nom : "Palier inconnu"
+        };
+      });
+
+      setRewards(enrichedRewards);
+      setFilteredRewards(enrichedRewards);
     } catch (error) {
       console.error("Erreur lors de la récupération des récompenses :", error);
     }
@@ -307,7 +320,7 @@ const Rewards = () => {
                         <TableCell>{reward.description}</TableCell>
                         <TableCell>
                           <Chip
-                            label={reward.palierId || "N/A"}
+                            label={reward.tierName || "N/A"}
                             color="primary"
                             variant="outlined"
                             size="small"

@@ -108,11 +108,12 @@ const Performances = () => {
   const fetchPerformances = async () => {
     try {
       setLoading(true);
-      const [performancesRes, participantsRes, criteriaRes] = await Promise.all(
+      const [performancesRes, participantsRes, criteriaRes, usersRes] = await Promise.all(
         [
           api.get("/performances"),
           api.get("/participants"),
           api.get("/criteres"),
+          api.get("/utilisateurs"),
         ]
       );
 
@@ -121,18 +122,30 @@ const Performances = () => {
         const participant = participantsRes.data.find(
           (p) => p.id === perf.participantId
         );
-        let critere = {};
-        try {
-          const details = JSON.parse(perf.details || "{}");
-          critere =
-            criteriaRes.data.find((c) => c.id === details.critereId) || {};
-        } catch (e) {
-          console.error("Error parsing performance details:", e);
+
+        // Get user name from the participant's user data
+        let participantName = "Inconnu";
+        if (participant) {
+          const user = usersRes.data.find((u) => u.id === participant.utilisateurId);
+          participantName = user ? user.nom : `Participant ${participant.id}`;
         }
+
+        let critere = {};
+        // Utiliser d'abord le nouveau champ critereId, puis fallback sur les détails JSON
+        let critereId = perf.critereId;
+        if (!critereId && perf.details) {
+          try {
+            const details = JSON.parse(perf.details || "{}");
+            critereId = details.critereId;
+          } catch (e) {
+            console.error("Error parsing performance details:", e);
+          }
+        }
+        critere = criteriaRes.data.find((c) => c.id === critereId) || {};
 
         return {
           ...perf,
-          participantName: participant ? participant.nom : "Inconnu",
+          participantName: participantName,
           critereName: critere.nom || "Inconnu",
         };
       });
@@ -415,7 +428,7 @@ const Performances = () => {
             boxShadow: "0 1px 3px rgba(0, 0, 0, 0.04)",
           }}
         >
-          <TableContainer sx={{ maxHeight: "calc(100vh - 300px)" }}>
+          <TableContainer>
             <Table stickyHeader>
               <StyledTableHead>
                 <TableRow>
@@ -491,14 +504,9 @@ const Performances = () => {
                           scope="row"
                           sx={{ fontWeight: 500 }}
                         >
-                          <Box>
-                            <Typography variant="body1" fontWeight={500}>
-                              {performance.participantName}
-                            </Typography>
-                            <Typography variant="body2" color="textSecondary">
-                              {performance.participantId}
-                            </Typography>
-                          </Box>
+                          <Typography variant="body1" fontWeight={500}>
+                            {performance.participantName}
+                          </Typography>
                         </TableCell>
                         <TableCell>
                           <Chip
@@ -591,40 +599,23 @@ const Performances = () => {
               </TableBody>
             </Table>
           </TableContainer>
-        </Paper>
 
-        {/* Delete Confirmation Dialog */}
-        <DeleteConfirmationDialog
-          open={deleteDialogOpen}
-          onClose={handleDeleteCancel}
-          onConfirm={handleDeleteConfirm}
-          title="Supprimer la performance"
-          message="Êtes-vous sûr de vouloir supprimer cette performance ? Cette action est irréversible."
-          itemName={
-            performanceToDelete 
-              ? `Performance de ${performanceToDelete.participantName} (${performanceToDelete.valeur} points)` 
-              : ''
-          }
-          confirmText="Supprimer"
-          cancelText="Annuler"
-        />
-      
-        {/* Pagination */}
-        {filteredPerformances.length > 0 && (
-          <Box
-            display="flex"
-            justifyContent="space-between"
-            alignItems="center"
-            p={2}
-            flexWrap="wrap"
-            gap={2}
-            sx={{
-              borderTop: `1px solid ${theme.palette.divider}`,
-              "& > *": {
-                my: 0.5,
-              },
-            }}
-          >
+          {/* Pagination */}
+          {filteredPerformances.length > 0 && (
+            <Box
+              display="flex"
+              justifyContent="space-between"
+              alignItems="center"
+              p={2}
+              flexWrap="wrap"
+              gap={2}
+              sx={{
+                borderTop: `1px solid ${theme.palette.divider}`,
+                "& > *": {
+                  my: 0.5,
+                },
+              }}
+            >
             <Typography variant="body2" color="text.secondary">
               {`${
                 filteredPerformances.length > 0 ? page * rowsPerPage + 1 : 0
@@ -681,6 +672,23 @@ const Performances = () => {
             </Box>
           </Box>
         )}
+        </Paper>
+
+        {/* Delete Confirmation Dialog */}
+        <DeleteConfirmationDialog
+          open={deleteDialogOpen}
+          onClose={handleDeleteCancel}
+          onConfirm={handleDeleteConfirm}
+          title="Supprimer la performance"
+          message="Êtes-vous sûr de vouloir supprimer cette performance ? Cette action est irréversible."
+          itemName={
+            performanceToDelete
+              ? `Performance de ${performanceToDelete.participantName} (${performanceToDelete.valeur} points)`
+              : ''
+          }
+          confirmText="Supprimer"
+          cancelText="Annuler"
+        />
       </Box>
 
       <PerformanceForm

@@ -47,6 +47,7 @@ const validationSchema = Yup.object().shape({
     .positive("Le poids doit être un nombre positif")
     .max(1000, "Le poids ne peut pas dépasser 1000"),
   challengeId: Yup.string().required("Veuillez sélectionner un challenge"),
+  type: Yup.string().optional(),
 });
 
 const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
@@ -65,6 +66,7 @@ const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
         nom: values.nom.trim(),
         poids: parseFloat(values.poids),
         challengeId: values.challengeId,
+        type: values.type || null,
       };
 
       console.log("[CriterionForm] Payload envoyé:", payload);
@@ -85,6 +87,7 @@ const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
       nom: "",
       poids: "",
       challengeId: "",
+      type: "",
     },
     validationSchema,
     onSubmit: handleFormSubmit,
@@ -97,12 +100,14 @@ const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
         nom: criterion.nom || "",
         poids: criterion.poids?.toString() || "",
         challengeId: criterion.challengeId || "",
+        type: criterion.type || "",
       };
     }
     return {
       nom: "",
       poids: "",
       challengeId: "",
+      type: "",
     };
   }, [criterion]);
 
@@ -259,6 +264,44 @@ const CriterionForm = ({ open, handleClose, handleSubmit, criterion }) => {
                       sx={{ display: "block", mt: 1, ml: 2 }}
                     >
                       {formik.errors.challengeId}
+                    </Typography>
+                  )}
+                </FormControl>
+
+                <FormControl
+                  fullWidth
+                  variant="outlined"
+                  error={formik.touched.type && Boolean(formik.errors.type)}
+                >
+                  <InputLabel id="type-select-label">Type de critère</InputLabel>
+                  <Select
+                    labelId="type-select-label"
+                    id="type"
+                    name="type"
+                    value={formik.values.type}
+                    onChange={formik.handleChange}
+                    onBlur={formik.handleBlur}
+                    label="Type de critère"
+                    sx={{
+                      borderRadius: 2,
+                      textAlign: "left",
+                    }}
+                  >
+                    <MenuItem value="">
+                      <em>Sélectionner un type</em>
+                    </MenuItem>
+                    <MenuItem value="quantitatif">Quantitatif</MenuItem>
+                    <MenuItem value="qualitatif">Qualitatif</MenuItem>
+                    <MenuItem value="binaire">Binaire</MenuItem>
+                    <MenuItem value="ordinal">Ordinal</MenuItem>
+                  </Select>
+                  {formik.touched.type && formik.errors.type && (
+                    <Typography
+                      variant="caption"
+                      color="error"
+                      sx={{ display: "block", mt: 1, ml: 2 }}
+                    >
+                      {formik.errors.type}
                     </Typography>
                   )}
                 </FormControl>

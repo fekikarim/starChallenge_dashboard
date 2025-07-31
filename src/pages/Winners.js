@@ -159,15 +159,17 @@ const Winners = () => {
       ]);
 
       // Enrichir les données des gagnants avec les noms des utilisateurs et des challenges
-      const enrichedWinners = winnersData.map((winner) => ({
-        ...winner,
-        userName:
-          usersRes.data.find((u) => u.id === winner.utilisateurId)?.nom ||
-          "Utilisateur inconnu",
-        challengeName:
-          challengesRes.data.find((c) => c.id === winner.challengeId)?.nom ||
-          "Challenge inconnu",
-      }));
+      const enrichedWinners = winnersData.map((winner) => {
+        const user = usersRes.data.find((u) => u.id === winner.utilisateurId);
+        const challenge = challengesRes.data.find((c) => c.id === winner.challengeId);
+
+        return {
+          ...winner,
+          userName: user?.nom || "Utilisateur inconnu",
+          userEmail: user?.email || "Email non disponible",
+          challengeName: challenge?.nom || "Challenge inconnu",
+        };
+      });
 
       setWinners(enrichedWinners);
       setFilteredWinners(enrichedWinners);
@@ -490,7 +492,7 @@ const Winners = () => {
                             {winner.userName}
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
-                            {winner.userEmail || winner.utilisateurId}
+                            {winner.userEmail}
                           </Typography>
                         </Box>
                       </AvatarContainer>

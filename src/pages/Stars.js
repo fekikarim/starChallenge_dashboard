@@ -119,8 +119,21 @@ const Stars = () => {
 
   const fetchStars = async () => {
     try {
-      const response = await api.get("/etoiles");
-      setStars(response.data);
+      const [starsRes, usersRes] = await Promise.all([
+        api.get("/etoiles"),
+        api.get("/utilisateurs")
+      ]);
+
+      // Enrichir les données des étoiles avec les noms des utilisateurs
+      const enrichedStars = starsRes.data.map(star => {
+        const user = usersRes.data.find(u => u.id === star.utilisateurId);
+        return {
+          ...star,
+          userName: user ? user.nom : "Utilisateur inconnu"
+        };
+      });
+
+      setStars(enrichedStars);
     } catch (error) {
       console.error("Erreur lors de la récupération des étoiles :", error);
     }
@@ -373,7 +386,7 @@ const Stars = () => {
                     .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
                     .map((star) => (
                       <StyledTableRow key={star.id}>
-                        <StyledTableCell>{star.utilisateurId}</StyledTableCell>
+                        <StyledTableCell>{star.userName}</StyledTableCell>
                         <StyledTableCell>{star.raison}</StyledTableCell>
                         <StyledTableCell align="center">{star.total}</StyledTableCell>
                         <StyledTableCell>

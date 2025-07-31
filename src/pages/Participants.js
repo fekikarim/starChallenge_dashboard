@@ -390,19 +390,20 @@ const Participants = () => {
                   <TableCell>Utilisateur</TableCell>
                   <TableCell>Challenge</TableCell>
                   <TableCell>Score</TableCell>
+                  <TableCell>Statut</TableCell>
                   <TableCell align="right">Actions</TableCell>
                 </TableRow>
               </StyledTableHead>
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={4} align="center" sx={{ py: 4 }}>
+                    <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
                       <CircularProgress />
                     </TableCell>
                   </TableRow>
                 ) : filteredParticipants.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} align="center" sx={{ py: 4 }}>
+                    <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
                       <Typography variant="body1" color="textSecondary">
                         {searchTerm
                           ? "Aucun résultat trouvé"
@@ -425,15 +426,9 @@ const Participants = () => {
                           <Typography fontWeight={500}>
                             {participant.userName}
                           </Typography>
-                          <Typography variant="body2" color="textSecondary">
-                            {participant.utilisateurId}
-                          </Typography>
                         </TableCell>
                         <TableCell>
                           <Typography>{participant.challengeName}</Typography>
-                          <Typography variant="body2" color="textSecondary">
-                            {participant.challengeId}
-                          </Typography>
                         </TableCell>
                         <TableCell>
                           <Chip
@@ -442,6 +437,30 @@ const Participants = () => {
                             size="small"
                             variant="outlined"
                           />
+                        </TableCell>
+                        <TableCell>
+                          {participant.isValidated ? (
+                            <Chip
+                              label={
+                                participant.isValidated === 'validated' ? 'Validé' :
+                                participant.isValidated === 'pending' ? 'En attente' :
+                                participant.isValidated === 'rejected' ? 'Rejeté' :
+                                participant.isValidated
+                              }
+                              color={
+                                participant.isValidated === 'validated' ? 'success' :
+                                participant.isValidated === 'pending' ? 'warning' :
+                                participant.isValidated === 'rejected' ? 'error' :
+                                'default'
+                              }
+                              size="small"
+                              variant="outlined"
+                            />
+                          ) : (
+                            <Typography variant="body2" color="text.secondary">
+                              Non défini
+                            </Typography>
+                          )}
                         </TableCell>
                         <TableCell align="right">
                           <Box display="flex" justifyContent="flex-end" gap={1}>
@@ -472,7 +491,7 @@ const Participants = () => {
                 {/* Empty rows for consistent table height */}
                 {emptyRows > 0 && (
                   <TableRow style={{ height: 53 * emptyRows }}>
-                    <TableCell colSpan={4} />
+                    <TableCell colSpan={5} />
                   </TableRow>
                 )}
               </TableBody>

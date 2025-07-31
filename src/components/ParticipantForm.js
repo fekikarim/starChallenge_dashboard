@@ -105,7 +105,8 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
   const [formData, setFormData] = useState({
     utilisateurId: '',
     challengeId: '',
-    scoreTotal: ''
+    scoreTotal: '',
+    isValidated: ''
   });
   const [errors, setErrors] = useState({});
   const [users, setUsers] = useState([]);
@@ -145,7 +146,8 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
       setFormData({
         utilisateurId: '',
         challengeId: '',
-        scoreTotal: 0
+        scoreTotal: 0,
+        isValidated: ''
       });
       setErrors({});
       setIsDataLoaded(false);
@@ -158,7 +160,8 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
       setFormData({
         utilisateurId: participant.utilisateurId || '',
         challengeId: participant.challengeId || '',
-        scoreTotal: participant.scoreTotal !== undefined ? participant.scoreTotal : 0
+        scoreTotal: participant.scoreTotal !== undefined ? participant.scoreTotal : 0,
+        isValidated: participant.isValidated || ''
       });
     }
   }, [participant, isDataLoaded]);
@@ -219,7 +222,8 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
     setFormData({
       utilisateurId: '',
       challengeId: '',
-      scoreTotal: ''
+      scoreTotal: '',
+      isValidated: ''
     });
     setErrors({});
   };
@@ -240,7 +244,8 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
         id: participant?.id || `PART_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
         utilisateurId: formData.utilisateurId,
         challengeId: formData.challengeId,
-        scoreTotal: participant ? parseFloat(formData.scoreTotal) : 0
+        scoreTotal: participant ? parseFloat(formData.scoreTotal) : 0,
+        isValidated: formData.isValidated || null
       };
       
       await handleSubmit(payload);
@@ -459,7 +464,32 @@ const ParticipantForm = ({ open, handleClose, handleSubmit, participant }) => {
                   </Box>
                 </Box>
               )}
-              
+
+              <FormControl fullWidth sx={{ mb: 3 }} error={!!errors.isValidated}>
+                <InputLabel id="validation-select-label">
+                  Statut de validation
+                </InputLabel>
+                <StyledSelect
+                  labelId="validation-select-label"
+                  name="isValidated"
+                  value={formData.isValidated}
+                  onChange={handleChange}
+                  disabled={loading}
+                >
+                  <MenuItem value="">
+                    <em>Non défini</em>
+                  </MenuItem>
+                  <MenuItem value="pending">En attente</MenuItem>
+                  <MenuItem value="validated">Validé</MenuItem>
+                  <MenuItem value="rejected">Rejeté</MenuItem>
+                </StyledSelect>
+                {errors.isValidated && (
+                  <Typography variant="caption" color="error">
+                    {errors.isValidated}
+                  </Typography>
+                )}
+              </FormControl>
+
               {!participant && (
                 <Box 
                   sx={{

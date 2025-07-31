@@ -34,16 +34,18 @@ const StyledDialogTitle = styled(DialogTitle)(({ theme }) => ({
 const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const fullScreen = useMediaQuery(theme.breakpoints.down('md'));
+
   const [formData, setFormData] = useState({
     participantId: '',
     critereId: '',
     valeur: '',
     rang: '',
+    details: '',
   });
   const [errors, setErrors] = useState({});
   const [participants, setParticipants] = useState([]);
   const [criteria, setCriteria] = useState([]);
+
   const [loading, setLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -51,11 +53,22 @@ const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const [participantsRes, criteriaRes] = await Promise.all([
+        const [participantsRes, criteriaRes, usersRes] = await Promise.all([
           api.get('/participants'),
-          api.get('/criteres')
+          api.get('/criteres'),
+          api.get('/utilisateurs')
         ]);
-        setParticipants(participantsRes.data);
+
+        // Enrich participants with user names
+        const enrichedParticipants = participantsRes.data.map(participant => {
+          const user = usersRes.data.find(u => u.id === participant.utilisateurId);
+          return {
+            ...participant,
+            userName: user ? user.nom : `Participant ${participant.id}`
+          };
+        });
+
+        setParticipants(enrichedParticipants);
         setCriteria(criteriaRes.data);
       } catch (error) {
         console.error('Erreur lors du chargement des données :', error);
@@ -71,19 +84,28 @@ const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
 
   useEffect(() => {
     if (performance) {
-      let critereId = '';
-      if (performance.details) {
+      let critereId = performance.critereId || '';
+      let details = performance.details || '';
+
+      // Fallback pour les anciennes données stockées dans details JSON
+      if (!critereId && performance.details) {
         try {
-          critereId = JSON.parse(performance.details).critereId || '';
+          const parsedDetails = JSON.parse(performance.details);
+          critereId = parsedDetails.critereId || '';
+          // Si c'est du JSON, on garde seulement les parties lisibles
+          details = parsedDetails.description || parsedDetails.notes || '';
         } catch {
-          console.warn('Erreur lors de l\'analyse des détails de la performance');
+          // Si ce n'est pas du JSON valide, on garde le texte tel quel
+          details = performance.details || '';
         }
       }
+
       setFormData({
         participantId: performance.participantId || '',
         critereId: critereId,
         valeur: performance.valeur?.toString() || '',
         rang: performance.rang?.toString() || '',
+        details: details,
       });
     } else {
       setFormData({
@@ -91,6 +113,7 @@ const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
         critereId: '',
         valeur: '',
         rang: '',
+        details: '',
       });
     }
     setErrors({});
@@ -203,10 +226,8 @@ const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
         participantId: formData.participantId,
         valeur: parseFloat(formData.valeur),
         rang: parseInt(formData.rang, 10),
-        details: JSON.stringify({ 
-          critereId: formData.critereId,
-          dateCreation: new Date().toISOString()
-        })
+        critereId: formData.critereId,
+        details: formData.details.trim() || null
       };
       
       console.log('[PerformanceForm] Payload envoyé:', payload);
@@ -304,7 +325,7 @@ const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
                 </MenuItem>
                 {participants.map((participant) => (
                   <MenuItem key={participant.id} value={participant.id}>
-                    {participant.nom} ({participant.id})
+                    {participant.userName}
                   </MenuItem>
                 ))}
               </Select>
@@ -391,6 +412,23 @@ const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
                 },
               }}
             />
+
+            <TextField
+              name="details"
+              label="Détails"
+              multiline
+              rows={3}
+              value={formData.details}
+              onChange={handleInputChange}
+              placeholder="Ajoutez des détails ou commentaires sur cette performance..."
+              helperText="Champ optionnel pour ajouter des informations supplémentaires"
+              fullWidth
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                },
+              }}
+            />
           </Box>
         </DialogContent>
         
@@ -399,16 +437,10 @@ const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
             px: 3,
             py: 2,
             borderTop: `1px solid ${theme.palette.divider}`,
-            position: fullScreen ? "fixed" : "sticky",
-            bottom: 0,
-            right: 0,
-            left: 0,
-            backgroundColor: fullScreen
-              ? theme.palette.background.paper
-              : "inherit",
-            zIndex: 10,
+            backgroundColor: theme.palette.background.paper,
+            gap: 1,
           }}
-        >                          
+        >
           <Button 
             onClick={handleClose}
             color="inherit"

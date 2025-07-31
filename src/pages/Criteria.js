@@ -96,8 +96,21 @@ const Criteria = () => {
 
   const fetchCriteria = async () => {
     try {
-      const response = await api.get("/criteres");
-      setCriteria(response.data);
+      const [criteriaRes, challengesRes] = await Promise.all([
+        api.get("/criteres"),
+        api.get("/challenges")
+      ]);
+
+      // Enrich criteria with challenge names
+      const enrichedCriteria = criteriaRes.data.map(criterion => {
+        const challenge = challengesRes.data.find(c => c.id === criterion.challengeId);
+        return {
+          ...criterion,
+          challengeName: challenge ? challenge.nom : "Challenge inconnu"
+        };
+      });
+
+      setCriteria(enrichedCriteria);
     } catch (error) {
       console.error("Erreur lors de la récupération des critères :", error);
     }
@@ -301,6 +314,7 @@ const Criteria = () => {
                 <TableRow>
                   <TableCell>Nom</TableCell>
                   <TableCell align="right">Poids</TableCell>
+                  <TableCell>Type</TableCell>
                   <TableCell>Challenge</TableCell>
                   <TableCell align="right">Actions</TableCell>
                 </TableRow>
@@ -333,7 +347,21 @@ const Criteria = () => {
                           variant="outlined"
                         />
                       </TableCell>
-                      <TableCell>{criterion.challengeId}</TableCell>
+                      <TableCell>
+                        {criterion.type ? (
+                          <Chip
+                            label={criterion.type}
+                            color="secondary"
+                            size="small"
+                            variant="outlined"
+                          />
+                        ) : (
+                          <Typography variant="body2" color="text.secondary">
+                            Non défini
+                          </Typography>
+                        )}
+                      </TableCell>
+                      <TableCell>{criterion.challengeName}</TableCell>
                       <TableCell align="right">
                         <Box
                           sx={{
@@ -372,7 +400,7 @@ const Criteria = () => {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={4} align="center" sx={{ py: 4 }}>
+                    <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
                       <Box
                         sx={{
                           display: "flex",
