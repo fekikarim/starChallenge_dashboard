@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useTheme } from "@mui/material/styles";
+import { useClassement } from '../context/ClassementContext';
 import api from "../utils/api";
 import DeleteConfirmationDialog from "../components/DeleteConfirmationDialog";
 import {
@@ -88,6 +89,7 @@ const SearchCard = styled(Card)(({ theme }) => ({
 
 const Performances = () => {
   const theme = useTheme();
+  const { notifyPerformanceChange } = useClassement();
   const [performances, setPerformances] = useState([]);
   const [filteredPerformances, setFilteredPerformances] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -291,6 +293,10 @@ const Performances = () => {
         performanceToDelete.id
       );
       await api.delete(`/performances/${performanceToDelete.id}`);
+
+      // Notifier le contexte de classement qu'une performance a été supprimée
+      notifyPerformanceChange(performanceToDelete.participantId, 'delete');
+
       fetchPerformances();
       setSnackbar({
         open: true,

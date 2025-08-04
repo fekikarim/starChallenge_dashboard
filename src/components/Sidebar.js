@@ -44,6 +44,7 @@ const menuItems = [
   { text: 'Participants', path: '/participants', icon: GroupIcon },
   { text: 'Gagnants', path: '/gagnants', icon: StarIcon },
   { text: 'Performances', path: '/performances', icon: BarChartIcon },
+  { text: 'Classement', path: '/classement', icon: EmojiEventsIcon },
   { text: 'Étoiles', path: '/etoiles', icon: StarIcon },
   { text: 'Paliers', path: '/paliers', icon: ScaleIcon },
   { text: 'Récompenses', path: '/recompenses', icon: CardGiftcardIcon },

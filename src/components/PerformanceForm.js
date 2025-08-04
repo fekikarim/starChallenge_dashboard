@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useClassement } from '../context/ClassementContext';
 import {
   Box,
   Button,
@@ -34,6 +35,9 @@ const StyledDialogTitle = styled(DialogTitle)(({ theme }) => ({
 const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
+  // Utiliser le contexte de classement pour notifier les changements
+  const { notifyPerformanceChange } = useClassement();
 
   const [formData, setFormData] = useState({
     participantId: '',
@@ -232,6 +236,11 @@ const PerformanceForm = ({ open, handleClose, handleSubmit, performance }) => {
       
       console.log('[PerformanceForm] Payload envoyé:', payload);
       await handleSubmit(payload);
+
+      // Notifier le contexte de classement qu'une performance a été modifiée
+      const action = performance ? 'update' : 'create';
+      notifyPerformanceChange(formData.participantId, action);
+
       resetForm(); // Reset form after successful submission
       handleClose();
     } catch (error) {

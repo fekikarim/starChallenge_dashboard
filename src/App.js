@@ -4,6 +4,7 @@ import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider as StyledThemeProvider } from '@emotion/react';
 import { ThemeProvider as AppThemeProvider, useTheme } from './context/ThemeContext';
+import { ClassementProvider } from './context/ClassementContext';
 import { lightTheme, darkTheme } from './theme';
 
 import AuthProvider from './auth/authProvider';
@@ -20,6 +21,7 @@ import Performances from './pages/Performances';
 import Stars from './pages/Stars';
 import Tiers from './pages/Tiers';
 import Rewards from './pages/Rewards';
+import Classement from './pages/Classement';
 
 // Use the centralized theme configuration
 const getTheme = (darkMode) => darkMode ? darkTheme : lightTheme;
@@ -41,8 +43,9 @@ function AppContent() {
       <StyledThemeProvider theme={theme}>
         <CssBaseline />
         <AuthProvider>
-          <Router>
-            <Routes>
+          <ClassementProvider>
+            <Router>
+              <Routes>
               <Route path="/login" element={<Login />} />
               <Route element={<PrivateRoute />}>
                 <Route element={<Layout />}>
@@ -53,13 +56,15 @@ function AppContent() {
                   <Route path="/participants" element={<Participants />} />
                   <Route path="/gagnants" element={<Winners />} />
                   <Route path="/performances" element={<Performances />} />
+                  <Route path="/classement" element={<Classement />} />
                   <Route path="/etoiles" element={<Stars />} />
                   <Route path="/paliers" element={<Tiers />} />
                   <Route path="/recompenses" element={<Rewards />} />
                 </Route>
               </Route>
-            </Routes>
-          </Router>
+              </Routes>
+            </Router>
+          </ClassementProvider>
         </AuthProvider>
       </StyledThemeProvider>
     </MuiThemeProvider>
