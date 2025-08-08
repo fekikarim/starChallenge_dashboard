@@ -1,70 +1,156 @@
-# Getting Started with Create React App
+<div align="center">
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+	<picture>
+		<source media="(prefers-color-scheme: dark)" srcset="./public/assets/logo-dark.svg">
+		<source media="(prefers-color-scheme: light)" srcset="./public/assets/logo-light.svg">
+		<img alt="STAR Challenge" src="./public/assets/logo.png" height="72" />
+	</picture>
 
-## Available Scripts
+	<h1>STAR Challenge — Admin Dashboard</h1>
+	<p>Tableau de bord d'administration moderne, ergonomique et hautement personnalisable pour piloter la plateforme STAR Challenge.</p>
 
-In the project directory, you can run:
+	<p>
+		<a href="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white"><img alt="React" src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white" /></a>
+		<a href="https://img.shields.io/badge/MUI-7-007fff?logo=mui&logoColor=white"><img alt="MUI" src="https://img.shields.io/badge/MUI-7-007fff?logo=mui&logoColor=white" /></a>
+		<a href="https://img.shields.io/badge/Router-7-CA4245?logo=reactrouter&logoColor=white"><img alt="React Router" src="https://img.shields.io/badge/Router-7-CA4245?logo=reactrouter&logoColor=white" /></a>
+		<a href="https://img.shields.io/badge/Recharts-3-0088fe"><img alt="Recharts" src="https://img.shields.io/badge/Recharts-3-0088fe" /></a>
+		<a href="https://img.shields.io/badge/License-Private-lightgrey"><img alt="License" src="https://img.shields.io/badge/License-Private-lightgrey" /></a>
+	</p>
 
-### `npm start`
+	<picture>
+		<source media="(prefers-color-scheme: dark)" srcset="./public/assets/demo/dash-dark.png">
+		<source media="(prefers-color-scheme: light)" srcset="./public/assets/demo/dash-light.png">
+		<img alt="Aperçu du dashboard" src="./public/assets/demo/dash.png" style="max-width: 100%; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.08);" />
+	</picture>
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+</div>
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Sommaire
 
-### `npm test`
+- Présentation
+- Fonctionnalités clés
+- Stack & Architecture
+- Démarrage rapide
+- Configuration (.env)
+- Routes & navigation
+- Thème & design system
+- API attendue
+- Captures d'écran
+- Dépannage
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Présentation
 
-### `npm run build`
+Ce tableau de bord permet aux administrateurs de superviser l'écosystème STAR Challenge : utilisateurs, défis, critères, participants, gagnants, performances, étoiles, paliers et récompenses. L'interface s'appuie sur Material UI 7, un thème light/dark soigné et des visualisations Recharts pour fournir des insights clairs et actionnables.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Fonctionnalités clés
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+- Authentification JWT avec interception Axios (Bearer) et protection de routes.
+- Thème clair/sombre persistant (localStorage) et palette de marque (vert #036955, jaune #acd307).
+- Navigation fluide avec layout responsive (sidebar + app bar sticky, hide-on-scroll).
+- Tableaux de bord analytiques avec KPIs, graphiques barres/ligne/camembert (Recharts).
+- Système de notifications snackbars (notistack) prêt à l'emploi.
+- Formulaires modernes (Formik + Yup). 
+- Architecture modulaire (contexts, services, pages, composants réutilisables).
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## Stack & Architecture
 
-### `npm run eject`
+- Frontend: React 19, React Router DOM 7, Material UI 7, Emotion, Recharts
+- Données: Axios (+ intercepteur JWT), date-fns
+- Formulaires: Formik, Yup
+- Notifications: notistack
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+Arborescence (extrait utile):
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+```
+src/
+	App.js                 # Routing, providers, layout
+	auth/                  # AuthContext, PrivateRoute
+	components/            # Layout, Sidebar, cartes, formulaires…
+	context/               # ThemeContext, ClassementContext
+	pages/                 # Dashboard, Users, Challenges, Criteria, Participants…
+	services/              # statisticsService (APIs statistiques)
+	theme/                 # Thème MUI (light/dark, couleurs marque)
+	utils/api.js           # Axios instance (baseURL configurable)
+public/assets/demo/      # Captures d'écran de démonstration
+```
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+## Démarrage rapide
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+Pré-requis: Node.js 18+ (LTS recommandé) et npm.
 
-## Learn More
+1) Cloner le dépôt et installer les dépendances.
+2) Copier `.env.example` vers `.env` et ajuster les variables.
+3) Lancer le serveur de dev.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+Commandes NPM:
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+- `npm start` — démarre l'app en mode développement (http://localhost:3000)
+- `npm run build` — build de production dans `build/`
+- `npm test` — lance les tests (si présents)
 
-### Code Splitting
+## Configuration (.env)
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+Le client consomme une API REST sécurisée par JWT. Configurez l'URL de base :
 
-### Analyzing the Bundle Size
+```
+REACT_APP_API_BASE_URL=http://localhost:3000/api
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+Exemple complet: voir `.env.example`.
 
-### Making a Progressive Web App
+Le token JWT est stocké dans `localStorage` sous la clé `jwt_token`. Le décodage (jwt-decode) extrait les méta‑données de l'utilisateur pour l'UI.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+## Routes & navigation
 
-### Advanced Configuration
+Routes sécurisées via `PrivateRoute` :
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+- `/` — Tableau de bord (KPIs + graphiques)
+- `/utilisateurs` — Gestion des utilisateurs
+- `/challenges` — Défis
+- `/criteres` — Critères
+- `/participants` — Participants
+- `/gagnants` — Gagnants
+- `/performances` — Performances
+- `/classement` — Classement
+- `/etoiles` — Étoiles
+- `/paliers` — Paliers
+- `/recompenses` — Récompenses
+- `/login` — Authentification (publique)
 
-### Deployment
+## Thème & design system
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+- Palette: vert STAR (#036955), jaune (#acd307) + variations dark/light.
+- Typographie: Inter (fallback système).
+- Composants MUI surchargés (boutons, tables, chips, dialogs) pour une cohérence visuelle premium.
+- Mode sombre/clair: persistance via `localStorage`, toggle dans la sidebar.
 
-### `npm run build` fails to minify
+## API attendue
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+Points d'accès utilisés par le tableau de bord analytique :
+
+- `GET /stats/overview` — KPIs globaux (utilisateurs, challenges, performances, récompenses, growth…)
+- `GET /stats/challenges` — Données agrégées par challenge (participants, gagnants)
+- `GET /stats/performances` — Tendances, top performeurs, distribution des scores
+- `GET /stats/recompenses` — Répartition par type et évolution mensuelle
+
+Le client enverra l'en-tête `Authorization: Bearer <token>` si `jwt_token` est présent. Gérez les erreurs 401 côté serveur ; le client invalide le token au besoin.
+
+## Captures d'écran
+
+<div align="center">
+	<picture>
+		<source media="(prefers-color-scheme: dark)" srcset="./public/assets/demo/dash-dark.png">
+		<source media="(prefers-color-scheme: light)" srcset="./public/assets/demo/dash-light.png">
+		<img alt="Dashboard — Vue générale" src="./public/assets/demo/dash.png" width="920" style="border-radius:12px;" />
+	</picture>
+</div>
+
+## Dépannage
+
+- Aucune donnée au chargement ? Vérifiez `REACT_APP_API_BASE_URL` et la disponibilité du backend. Le dashboard bascule sur des données d'exemple si l'API est inaccessible.
+- 401/Token invalide ? Le client nettoie `jwt_token` et redirige vers `/login`.
+- Styles MUI incohérents ? Purgez le cache du navigateur et redémarrez le serveur de dev.
+
+—
+
+© STAR Challenge — Tableau de bord d'administration.

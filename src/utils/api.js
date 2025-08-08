@@ -1,8 +1,12 @@
 
 import axios from 'axios';
 
+// Prefer an environment variable for configurability; fall back to localhost for dev
+const baseURL =
+  process.env.REACT_APP_API_BASE_URL?.trim() || 'http://localhost:3000/api';
+
 const api = axios.create({
-  baseURL: 'http://localhost:3000/api',
+  baseURL,
 });
 
 api.interceptors.request.use((config) => {
