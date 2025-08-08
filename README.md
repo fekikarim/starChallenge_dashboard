@@ -1,27 +1,28 @@
 <div align="center">
 
-	<picture>
-		<source media="(prefers-color-scheme: dark)" srcset="./public/assets/logo-dark.svg">
-		<source media="(prefers-color-scheme: light)" srcset="./public/assets/logo-light.svg">
-		<img alt="STAR Challenge" src="./public/assets/logo.png" height="72" />
-	</picture>
+  <p align="center">
+    <img src="./public/assets/logo.png" alt="STAR Challenge" height="72" />
+  </p>
 
-	<h1>STAR Challenge — Admin Dashboard</h1>
-	<p>Tableau de bord d'administration moderne, ergonomique et hautement personnalisable pour piloter la plateforme STAR Challenge.</p>
+  <h1 align="center">STAR Challenge — Admin Dashboard</h1>
 
-	<p>
-		<a href="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white"><img alt="React" src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white" /></a>
-		<a href="https://img.shields.io/badge/MUI-7-007fff?logo=mui&logoColor=white"><img alt="MUI" src="https://img.shields.io/badge/MUI-7-007fff?logo=mui&logoColor=white" /></a>
-		<a href="https://img.shields.io/badge/Router-7-CA4245?logo=reactrouter&logoColor=white"><img alt="React Router" src="https://img.shields.io/badge/Router-7-CA4245?logo=reactrouter&logoColor=white" /></a>
-		<a href="https://img.shields.io/badge/Recharts-3-0088fe"><img alt="Recharts" src="https://img.shields.io/badge/Recharts-3-0088fe" /></a>
-		<a href="https://img.shields.io/badge/License-Private-lightgrey"><img alt="License" src="https://img.shields.io/badge/License-Private-lightgrey" /></a>
-	</p>
+  <p align="center">
+    Tableau de bord d'administration moderne, ergonomique et hautement personnalisable pour piloter la plateforme STAR Challenge.
+  </p>
 
-	<picture>
-		<source media="(prefers-color-scheme: dark)" srcset="./public/assets/demo/dash-dark.png">
-		<source media="(prefers-color-scheme: light)" srcset="./public/assets/demo/dash-light.png">
-		<img alt="Aperçu du dashboard" src="./public/assets/demo/dash.png" style="max-width: 100%; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.08);" />
-	</picture>
+  <p align="center">
+    <img alt="React" src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white" />
+    <img alt="MUI" src="https://img.shields.io/badge/MUI-7-007fff?logo=mui&logoColor=white" />
+    <img alt="React Router" src="https://img.shields.io/badge/Router-7-CA4245?logo=reactrouter&logoColor=white" />
+    <img alt="Recharts" src="https://img.shields.io/badge/Recharts-3-0088fe" />
+    <img alt="License" src="https://img.shields.io/badge/License-Private-lightgrey" />
+  </p>
+
+---
+
+  <p align="center">
+    <img src="./public/assets/demo/dash.png" alt="Aperçu du dashboard" width="800" />
+  </p>
 
 </div>
 
@@ -30,6 +31,7 @@
 - Présentation
 - Fonctionnalités clés
 - Stack & Architecture
+- Dépôts GitHub
 - Démarrage rapide
 - Configuration (.env)
 - Routes & navigation
@@ -37,6 +39,7 @@
 - API attendue
 - Captures d'écran
 - Dépannage
+- Contacts
 
 ## Présentation
 
@@ -49,7 +52,7 @@ Ce tableau de bord permet aux administrateurs de superviser l'écosystème STAR 
 - Navigation fluide avec layout responsive (sidebar + app bar sticky, hide-on-scroll).
 - Tableaux de bord analytiques avec KPIs, graphiques barres/ligne/camembert (Recharts).
 - Système de notifications snackbars (notistack) prêt à l'emploi.
-- Formulaires modernes (Formik + Yup). 
+- Formulaires modernes (Formik + Yup).
 - Architecture modulaire (contexts, services, pages, composants réutilisables).
 
 ## Stack & Architecture
@@ -61,7 +64,7 @@ Ce tableau de bord permet aux administrateurs de superviser l'écosystème STAR 
 
 Arborescence (extrait utile):
 
-```
+```text
 src/
 	App.js                 # Routing, providers, layout
 	auth/                  # AuthContext, PrivateRoute
@@ -74,17 +77,22 @@ src/
 public/assets/demo/      # Captures d'écran de démonstration
 ```
 
+## Dépôts GitHub
+
+- Backend — starChallenge_backend: [github.com/fekikarim/starChallenge_backend](https://github.com/fekikarim/starChallenge_backend)
+- Frontend — star_frontend: [github.com/fekikarim/star_frontend](https://github.com/fekikarim/star_frontend)
+
 ## Démarrage rapide
 
 Pré-requis: Node.js 18+ (LTS recommandé) et npm.
 
-1) Cloner le dépôt et installer les dépendances.
-2) Copier `.env.example` vers `.env` et ajuster les variables.
-3) Lancer le serveur de dev.
+1. Cloner le dépôt et installer les dépendances.
+2. Copier `.env.example` vers `.env` et ajuster les variables.
+3. Lancer le serveur de dev.
 
 Commandes NPM:
 
-- `npm start` — démarre l'app en mode développement (http://localhost:3000)
+- `npm start` — démarre l'app en mode développement (<http://localhost:3000>)
 - `npm run build` — build de production dans `build/`
 - `npm test` — lance les tests (si présents)
 
@@ -92,7 +100,7 @@ Commandes NPM:
 
 Le client consomme une API REST sécurisée par JWT. Configurez l'URL de base :
 
-```
+```env
 REACT_APP_API_BASE_URL=http://localhost:3000/api
 ```
 
@@ -137,19 +145,26 @@ Le client enverra l'en-tête `Authorization: Bearer <token>` si `jwt_token` est 
 
 ## Captures d'écran
 
-<div align="center">
-	<picture>
-		<source media="(prefers-color-scheme: dark)" srcset="./public/assets/demo/dash-dark.png">
-		<source media="(prefers-color-scheme: light)" srcset="./public/assets/demo/dash-light.png">
-		<img alt="Dashboard — Vue générale" src="./public/assets/demo/dash.png" width="920" style="border-radius:12px;" />
-	</picture>
-</div>
+<p align="center">
+  <picture>
+    <img alt="Dashboard — Vue générale" src="./public/assets/demo/dash-light.png" width="920">
+  </picture>
+</p>
 
 ## Dépannage
 
 - Aucune donnée au chargement ? Vérifiez `REACT_APP_API_BASE_URL` et la disponibilité du backend. Le dashboard bascule sur des données d'exemple si l'API est inaccessible.
 - 401/Token invalide ? Le client nettoie `jwt_token` et redirige vers `/login`.
 - Styles MUI incohérents ? Purgez le cache du navigateur et redémarrez le serveur de dev.
+
+—
+
+## Contacts
+
+Pour toute question, suggestion ou demande de support, contactez :
+
+- Karim — email : [feki.karim28@gmail.com](mailto:feki.karim28@gmail.com) • LinkedIn : [linkedin.com/in/karimfeki](https://www.linkedin.com/in/karimfeki)
+- Nesrine — email : [nesrine.derouiche15@gmail.com](mailto:nesrine.derouiche15@gmail.com) • LinkedIn : [linkedin.com/in/nesrine-derouiche](https://www.linkedin.com/in/nesrine-derouiche)
 
 —
 
