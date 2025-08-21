@@ -22,6 +22,7 @@ import Stars from './pages/Stars';
 import Tiers from './pages/Tiers';
 import Rewards from './pages/Rewards';
 import Classement from './pages/Classement';
+import MockOffers from './pages/MockOffers';
 
 // Use the centralized theme configuration
 const getTheme = (darkMode) => darkMode ? darkTheme : lightTheme;
@@ -60,6 +61,7 @@ function AppContent() {
                   <Route path="/etoiles" element={<Stars />} />
                   <Route path="/paliers" element={<Tiers />} />
                   <Route path="/recompenses" element={<Rewards />} />
+                  <Route path="/mock/offres" element={<MockOffers />} />
                 </Route>
               </Route>
               </Routes>

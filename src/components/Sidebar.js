@@ -27,6 +27,7 @@ import StarIcon from '@mui/icons-material/StarBorderOutlined';
 import BarChartIcon from '@mui/icons-material/BarChartOutlined';
 import ScaleIcon from '@mui/icons-material/ScaleOutlined';
 import CardGiftcardIcon from '@mui/icons-material/CardGiftcardOutlined';
+import LocalOfferIcon from '@mui/icons-material/LocalOfferOutlined';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
 import Brightness7Icon from '@mui/icons-material/Brightness7';
 import LogoutIcon from '@mui/icons-material/LogoutOutlined';
@@ -48,6 +49,7 @@ const menuItems = [
   { text: 'Étoiles', path: '/etoiles', icon: StarIcon },
   { text: 'Paliers', path: '/paliers', icon: ScaleIcon },
   { text: 'Récompenses', path: '/recompenses', icon: CardGiftcardIcon },
+  { text: 'Offres', path: '/mock/offres', icon: LocalOfferIcon },
 ];
 
 const Sidebar = ({ mobileOpen, onDrawerToggle }) => {
